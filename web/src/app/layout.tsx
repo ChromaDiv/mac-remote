@@ -30,7 +30,7 @@ export const viewport: Viewport = {
 };
 
 // Set the theme before first paint so there is no flash.
-const themeScript = `(function(){try{var s=JSON.parse(localStorage.getItem("macremote.settings.v1")||"{}");var t=s.theme||"auto";var d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";var a={blue:"#0a84ff",indigo:"#5e5ce6",purple:"#bf5af2",pink:"#ff375f",orange:"#ff9f0a",green:"#30d158",teal:"#40c8e0"}[s.accent||"blue"];if(a)document.documentElement.style.setProperty("--accent",a)}catch(e){}})()`;
+const themeScript = `(function(){try{var s=JSON.parse(localStorage.getItem("macremote.settings.v1")||"{}");var t=s.theme||"auto";var d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.setAttribute("data-lg-theme",d?"dark":"light");var a={blue:"#0a84ff",indigo:"#5e5ce6",purple:"#bf5af2",pink:"#ff375f",orange:"#ff9f0a",green:"#30d158",teal:"#40c8e0"}[s.accent||"blue"];if(a)document.documentElement.style.setProperty("--accent",a)}catch(e){}})()`;
 
 // Status bar for the Home Screen app, matching the app's theme: "black" (white text on black) in
 // dark mode, "default" (dark text) in light mode, and the same color as the app's background. Both

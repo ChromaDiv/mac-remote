@@ -22,6 +22,12 @@
   --key-top: #ffffff;
   --key-bottom: #f3f4f8;
   --key-pressed: #e7e9ef;
+  --key-glass: rgba(255, 255, 255, 0.58);
+  --key-glass-pressed: rgba(255, 255, 255, 0.85);
+  --key-sheen: rgba(255, 255, 255, 0.5);
+  --key-rim: rgba(255, 255, 255, 0.7);
+  --key-rim-top: rgba(255, 255, 255, 0.95);
+  --key-rim-bottom: rgba(15, 20, 40, 0.08);
   --pad-top: #ffffff;
   --pad-bottom: #f1f3f8;
   --pad-line: rgba(15, 20, 40, 0.05);
@@ -53,6 +59,12 @@
   --key-top: #24272f;
   --key-bottom: #1b1d23;
   --key-pressed: #2d313a;
+  --key-glass: rgba(255, 255, 255, 0.07);
+  --key-glass-pressed: rgba(255, 255, 255, 0.16);
+  --key-sheen: rgba(255, 255, 255, 0.06);
+  --key-rim: rgba(255, 255, 255, 0.1);
+  --key-rim-top: rgba(255, 255, 255, 0.22);
+  --key-rim-bottom: rgba(0, 0, 0, 0.35);
   --pad-top: #191b21;
   --pad-bottom: #111317;
   --pad-line: rgba(255, 255, 255, 0.035);
@@ -112,6 +124,23 @@ body {
   touch-action: manipulation; /* no double-tap zoom, no 300ms delay */
 }
 
+/*
+ * What the glass sits on. Apple's glass only reads as glass over color (a wallpaper), so the app has
+ * soft light in its accent color. The top stays the plain background, so it meets the solid status
+ * bar without a seam.
+ */
+.glass-backdrop {
+  /* Blended in OKLab, which avoids the banding rings sRGB gradients show through frosted glass. */
+  background:
+    radial-gradient(in oklab 80% 42% at 6% 44%, color-mix(in oklab, var(--accent) var(--blob-a), transparent), transparent 75%),
+    radial-gradient(in oklab 70% 38% at 102% 60%, color-mix(in oklab, #bf5af2 var(--blob-b), transparent), transparent 75%),
+    radial-gradient(in oklab 85% 40% at 28% 102%, color-mix(in oklab, #40c8e0 var(--blob-c), transparent), transparent 75%),
+    radial-gradient(in oklab 70% 34% at 94% 98%, color-mix(in oklab, var(--accent) var(--blob-b), transparent), transparent 75%),
+    var(--bg);
+}
+:root { --blob-a: 24%; --blob-b: 16%; --blob-c: 14%; }
+[data-theme="dark"] { --blob-a: 30%; --blob-b: 22%; --blob-c: 16%; }
+
 /* The app background: clean and solid, edge to edge (the status bar sits on it in the Home Screen app). */
 .app-bg {
   background: var(--bg);
@@ -158,12 +187,21 @@ textarea,
  * Home Screen app is filled to the bottom of the screen. Content scrolls under it but never hides behind it.
  */
 :root {
-  --tabbar-h: 50px;
-  /* Not the full home-indicator inset: the indicator only needs the bottom ~20 pt, so the bar sits
-     close to it instead of leaving an empty strip (0 on devices without one). */
-  --tabbar-bottom: max(calc(env(safe-area-inset-bottom) - 14px), 0px);
-  --tabbar-space: calc(var(--tabbar-h) + var(--tabbar-bottom));
+  --tabbar-h: 62px;
+  /* The capsule floats just above the home indicator (12 px from the edge without one). */
+  --tabbar-gap: max(calc(env(safe-area-inset-bottom) - 6px), 12px);
+  --tabbar-space: calc(var(--tabbar-h) + var(--tabbar-gap) + 8px);
 }
+
+/* The selected tab's glass bubble: lighter glass that slides between tabs on a spring. */
+.tab-bubble {
+  background: var(--bubble-bg);
+  box-shadow: inset 0 1px 0 var(--key-rim-top), inset 0 0 0 0.5px var(--key-rim), 0 4px 14px -6px rgba(0, 0, 0, 0.35);
+  transition: transform 480ms cubic-bezier(0.25, 1.35, 0.4, 1);
+}
+:root { --bubble-bg: rgba(255, 255, 255, 0.75); }
+[data-theme="dark"] { --bubble-bg: rgba(255, 255, 255, 0.13); }
+@media (prefers-reduced-motion: reduce) { .tab-bubble { transition: none; } }
 
 /* The iOS tab bar: system chrome material with a hairline separator. */
 .tabbar {
@@ -213,18 +251,26 @@ textarea,
   transition-duration: 60ms;
 }
 
-/* Plain surface buttons become keycaps: soft gradient, hairline rim, top highlight. */
+/*
+ * Plain surface buttons are glass keys, in Glassy UI's material language: a translucent tint over
+ * the backdrop, a bright rim catching light at the top, a darker one below. No backdrop blur per key
+ * (the keyboard has ~40), so it stays smooth on iPhone; the big surfaces carry the blur.
+ */
 .pressable.bg-surface,
 .keycap {
-  background-color: var(--key-bottom);
-  background-image: linear-gradient(180deg, var(--key-top), var(--key-bottom));
-  box-shadow: var(--shadow);
+  background-color: var(--key-glass);
+  background-image: linear-gradient(180deg, var(--key-sheen), transparent 55%);
+  box-shadow:
+    inset 0 1px 0 var(--key-rim-top),
+    inset 0 -1px 0 var(--key-rim-bottom),
+    inset 0 0 0 0.5px var(--key-rim),
+    0 6px 16px -10px rgba(0, 0, 0, 0.45);
 }
 .pressable.bg-surface[data-pressed="true"],
 .keycap[data-pressed="true"] {
   background-image: none;
-  background-color: var(--key-pressed);
-  box-shadow: 0 0 0 0.5px var(--hairline), inset 0 1px 3px rgba(0, 0, 0, 0.14);
+  background-color: var(--key-glass-pressed);
+  box-shadow: inset 0 0 0 0.5px var(--key-rim), inset 0 2px 6px rgba(0, 0, 0, 0.22);
   transform: scale(0.95) translateY(1px);
 }
 
@@ -282,6 +328,15 @@ textarea,
   background: radial-gradient(circle, color-mix(in srgb, var(--accent) 38%, transparent) 0%, color-mix(in srgb, var(--accent) 12%, transparent) 38%, transparent 70%);
   transition: opacity 260ms ease-out;
   will-change: transform, opacity;
+}
+
+/* The trackpad's faint dot texture, fading out towards the edges. */
+.pad-dots {
+  border-radius: inherit;
+  background-image: radial-gradient(var(--pad-line) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+  -webkit-mask-image: radial-gradient(90% 80% at 50% 45%, black, transparent 95%);
+  mask-image: radial-gradient(90% 80% at 50% 45%, black, transparent 95%);
 }
 
 /* Legacy pattern kept for anything still using it. */

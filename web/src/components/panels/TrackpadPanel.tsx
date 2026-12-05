@@ -11,6 +11,7 @@ import { useWakeLock } from "@/lib/wakelock";
 import { Icon } from "../Icon";
 import { ModifierBar } from "./KeyboardPanel";
 import { capture, cx, toast } from "../ui";
+import { GlassSurface } from "../glassyui/glass-surface";
 
 type Ripple = { id: number; x: number; y: number };
 
@@ -139,9 +140,10 @@ function Surface() {
   };
 
   return (
-    <div
+    <GlassSurface
       ref={ref}
-      className="control no-touch pad-surface relative min-h-0 flex-1 overflow-hidden rounded-[30px]"
+      preset="standard"
+      className="control no-touch relative min-h-0 flex-1 rounded-[32px]"
       onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => {
         e.preventDefault();
@@ -166,6 +168,7 @@ function Surface() {
       onPointerUp={(e) => { lastPos.current = local(e); glow.up(e.pointerId); engine.up(e.pointerId, e.timeStamp); }}
       onPointerCancel={(e) => { glow.up(e.pointerId); engine.up(e.pointerId, e.timeStamp, true); }}
     >
+      <div className="pad-dots pointer-events-none absolute inset-0" aria-hidden />
       <div ref={glow.layer} className="pointer-events-none absolute inset-0" aria-hidden />
       {ripples.map((r) => <span key={r.id} className="ripple" style={{ left: r.x, top: r.y }} />)}
       {hint && (
@@ -183,7 +186,7 @@ function Surface() {
           </div>
         </div>
       )}
-    </div>
+    </GlassSurface>
   );
 }
 
@@ -191,8 +194,9 @@ function Surface() {
 function ScrollStrip() {
   const st = useRef({ id: -1, y: 0 });
   return (
-    <div
-      className="control no-touch card relative flex w-11 shrink-0 flex-col items-center justify-between rounded-[22px] py-3 text-fg-2"
+    <GlassSurface
+      preset="standard"
+      className="control no-touch relative flex w-11 shrink-0 flex-col items-center justify-between rounded-[22px] py-3 text-fg-2"
       onPointerDown={(e) => {
         capture(e.currentTarget, e.pointerId);
         st.current = { id: e.pointerId, y: e.clientY };
@@ -210,7 +214,7 @@ function ScrollStrip() {
       <Icon name="up" size={20} />
       <div className="flex flex-col gap-[7px]">{[0, 1, 2, 3, 4, 5, 6].map((i) => <span key={i} className="h-[3px] w-4 rounded-full bg-fg-2/25" />)}</div>
       <Icon name="down" size={20} />
-    </div>
+    </GlassSurface>
   );
 }
 

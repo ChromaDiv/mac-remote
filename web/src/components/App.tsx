@@ -45,6 +45,7 @@ function useTheme() {
     const apply = () => {
       const dark = theme === "dark" || (theme === "auto" && mq.matches);
       document.documentElement.dataset.theme = dark ? "dark" : "light";
+      document.documentElement.setAttribute("data-lg-theme", dark ? "dark" : "light"); // Glassy UI
       document.documentElement.style.setProperty("--accent", ACCENTS[accent]);
       // Match the status bar to the app (iOS applies the style at the next launch).
       document.querySelector('meta[name="theme-color"]:not([media])')?.setAttribute("content", dark ? "#060709" : "#eef0f5");
@@ -130,7 +131,7 @@ function Shell() {
   const wallpaper = settings.wallpaper;
 
   return (
-    <div className={`relative flex h-full flex-col ${wallpaper !== "none" ? `bg-bg wall-${wallpaper}` : "app-bg"}`}>
+    <div className={`relative flex h-full flex-col ${wallpaper !== "none" ? `bg-bg wall-${wallpaper}` : "glass-backdrop"}`}>
       <header className="safe-top safe-x control z-20 shrink-0">
         <div className="flex h-[58px] items-end justify-between gap-3 pb-1.5 pl-5 pr-4 landscape:h-11 landscape:items-center landscape:pb-0">
           <h1 className="truncate text-[34px] font-bold leading-none tracking-[-0.025em] landscape:text-[22px]">{PANEL_META[active].label}</h1>

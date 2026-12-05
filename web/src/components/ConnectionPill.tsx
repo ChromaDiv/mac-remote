@@ -4,6 +4,7 @@ import { useStore } from "@/lib/store";
 import { connStore, getTransport } from "@/lib/remote";
 import { isLocalMode, pairingFragment, pairingStore, savePairing, type Pairing } from "@/lib/pairing";
 import { Sheet, cx } from "./ui";
+import { GlassSurface } from "./glassyui/glass-surface";
 import { Icon } from "./Icon";
 
 function useNow(active: boolean) {
@@ -32,15 +33,17 @@ export function ConnectionPill() {
 
   return (
     <>
+      <GlassSurface preset="control" className="shrink-0 rounded-full">
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="control keycap flex h-9 shrink-0 items-center gap-2 rounded-full pl-3 pr-3.5 text-[13px] font-semibold tabular-nums transition-transform active:scale-95"
+        className="control flex h-9 shrink-0 items-center gap-2 rounded-full pl-3 pr-3.5 text-[13px] font-semibold tabular-nums transition-transform active:scale-95"
         aria-label={`Connection: ${label}`}
       >
         <span className={cx("h-2 w-2 rounded-full", color, s.status === "connecting" && "animate-pulse", s.status === "open" && "live-dot")} />
         {label}
       </button>
+      </GlassSurface>
       <Sheet open={open} onClose={() => setOpen(false)} title="Connection">
         <div className="mb-4 space-y-2 rounded-[22px] bg-surface-2/70 p-4 text-[15px] shadow-[inset_0_0_0_0.5px_var(--hairline)]">
           <div className="flex justify-between"><span className="text-fg-2">Status</span><span>{label}</span></div>

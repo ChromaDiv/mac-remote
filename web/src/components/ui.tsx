@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { feedback, unlockAudio } from "@/lib/feedback";
+import { GlassSurface } from "./glassyui/glass-surface";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 export { cx };
@@ -120,7 +121,7 @@ export function Section({ title, children, right, className }: { title?: string;
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("card rounded-[22px]", className)}>{children}</div>;
+  return <GlassSurface preset="standard" className={cx("rounded-[24px]", className)}>{children}</GlassSurface>;
 }
 
 export function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
@@ -196,11 +197,11 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true">
       <div className="fade-in absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="sheet-in glass-float relative mb-[max(env(safe-area-inset-bottom),8px)] w-[calc(100%-16px)] max-w-lg rounded-[34px] px-4 pb-4 pt-2">
+      <GlassSurface preset="prominent" className="sheet-in relative mb-[max(env(safe-area-inset-bottom),8px)] w-[calc(100%-16px)] max-w-lg rounded-[36px] px-4 pb-4 pt-2">
         <div className="mx-auto mb-3 h-[5px] w-9 rounded-full bg-fg-2/40" />
         {title && <h3 className="mb-4 text-center text-[17px] font-semibold">{title}</h3>}
         {children}
-      </div>
+      </GlassSurface>
     </div>,
     document.body,
   );

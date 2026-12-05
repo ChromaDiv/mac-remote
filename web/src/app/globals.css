@@ -25,7 +25,7 @@
   --pad-top: #ffffff;
   --pad-bottom: #f1f3f8;
   --pad-line: rgba(15, 20, 40, 0.05);
-  --bar: rgba(250, 251, 253, 0.72);
+  --bar: rgba(248, 249, 252, 0.86);
   --glass-edge: rgba(255, 255, 255, 0.75);
   --danger: #ff3b30;
   --ok: #34c759;
@@ -52,7 +52,7 @@
   --pad-top: #191b21;
   --pad-bottom: #111317;
   --pad-line: rgba(255, 255, 255, 0.035);
-  --bar: rgba(24, 26, 32, 0.66);
+  --bar: rgba(16, 17, 21, 0.86);
   --glass-edge: rgba(255, 255, 255, 0.1);
   --danger: #ff453a;
   --ok: #30d158;
@@ -98,11 +98,9 @@ body {
   touch-action: manipulation; /* no double-tap zoom, no 300ms delay */
 }
 
-/* The app background: a faint glow of the accent color from the top, like light on glass. */
+/* The app background: clean and solid, edge to edge (the status bar sits on it in the Home Screen app). */
 .app-bg {
-  background:
-    radial-gradient(130% 55% at 50% -12%, color-mix(in srgb, var(--accent) var(--glow-strength), transparent), transparent 70%),
-    var(--bg);
+  background: var(--bg);
 }
 
 /* Control surfaces: no selection, no callouts, no browser gestures. */
@@ -136,11 +134,13 @@ textarea,
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
 .safe-x { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 
-/* Space the floating tab bar occupies at the bottom, so content can scroll under it but never hides behind it. */
+/*
+ * The tab bar is docked to the bottom edge and its background runs under the home indicator, so the
+ * Home Screen app is filled to the bottom of the screen. Content scrolls under it but never hides behind it.
+ */
 :root {
-  --tabbar-h: 62px;
-  --tabbar-gap: max(calc(env(safe-area-inset-bottom) - 12px), 10px);
-  --tabbar-space: calc(var(--tabbar-h) + var(--tabbar-gap) + 10px);
+  --tabbar-h: 54px;
+  --tabbar-space: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
 }
 
 /* Liquid glass: blurred, saturated, with a bright rim and an inner highlight. */

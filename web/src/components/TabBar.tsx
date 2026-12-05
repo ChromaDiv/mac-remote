@@ -36,12 +36,11 @@ export function TabBar({ panels, active, onSelect }: { panels: PanelId[]; active
 
   return (
     <>
-      {/* Floating Liquid Glass bar above the home indicator; content scrolls underneath it. */}
+      {/* Docked to the bottom edge; the glass continues under the home indicator. */}
       <nav
-        className="glass-float safe-x control absolute inset-x-3 z-30 mx-auto max-w-[520px] rounded-[30px] p-1.5"
-        style={{ bottom: "var(--tabbar-gap)", height: "var(--tabbar-h)" }}
+        className="glass safe-x control absolute inset-x-0 bottom-0 z-30 border-t border-line pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="flex h-full items-stretch gap-0.5">
+        <div className="mx-auto flex max-w-[560px] items-stretch px-1" style={{ height: "var(--tabbar-h)" }}>
           {tabs.map((p) => (
             <TabButton key={p} icon={PANEL_META[p].icon} label={PANEL_META[p].label} active={p === active} onClick={() => select(p)} />
           ))}
@@ -84,20 +83,20 @@ function TabButton({ icon, label, active, onClick }: { icon: IconName; label: st
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={cx(
-        "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-[24px] transition-all duration-300 ease-[cubic-bezier(0.2,1,0.3,1)]",
-        active ? "text-accent" : "text-fg-2 active:scale-95",
+        "flex min-w-0 flex-1 flex-col items-center justify-center gap-[2px] pt-1 transition-colors duration-200",
+        active ? "text-accent" : "text-fg-2 active:opacity-60",
       )}
     >
-      {/* The active tab sits on a lens of its own tint. */}
+      {/* A small tinted capsule behind the active icon. */}
       <span
-        aria-hidden
         className={cx(
-          "absolute inset-0 rounded-[24px] transition-all duration-300 ease-[cubic-bezier(0.2,1,0.3,1)]",
-          active ? "scale-100 bg-accent/[0.13] opacity-100" : "scale-75 opacity-0",
+          "flex h-[30px] w-[54px] items-center justify-center rounded-full transition-all duration-300 ease-[cubic-bezier(0.2,1,0.3,1)]",
+          active ? "bg-accent/[0.14]" : "bg-transparent",
         )}
-      />
-      <span className={cx("relative transition-transform duration-300", active && "-translate-y-px scale-110")}><Icon name={icon} size={23} /></span>
-      <span className="relative w-full truncate px-0.5 text-center text-[10px] font-semibold tracking-tight">{label}</span>
+      >
+        <Icon name={icon} size={22} />
+      </span>
+      <span className="w-full truncate px-0.5 text-center text-[10px] font-semibold tracking-tight">{label}</span>
     </button>
   );
 }

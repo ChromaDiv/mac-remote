@@ -1,0 +1,65 @@
+"use client";
+import { useState } from "react";
+import type { PowerAction } from "@macremote/protocol";
+import { request } from "@/lib/remote";
+import { feedback } from "@/lib/feedback";
+import { Icon, type IconName } from "../Icon";
+import { PanelScroll, Pressable, Sheet, cx, toast } from "../ui";
+
+const ACTIONS: { a: PowerAction; label: string; icon: IconName; confirm?: string; danger?: boolean }[] = [
+  { a: "lock", label: "Lock screen", icon: "lock" },
+  { a: "displaysleep", label: "Display off", icon: "display" },
+  { a: "sleep", label: "Sleep", icon: "moon", confirm: "Put your Mac to sleep? The remote will disconnect until it wakes." },
+  { a: "restart", label: "Restart", icon: "restart", confirm: "Restart your Mac? Apps with unsaved changes may ask to save.", danger: true },
+  { a: "shutdown", label: "Shut down", icon: "power", confirm: "Shut down your Mac? You’ll need to turn it on by hand.", danger: true },
+];
+
+export function PowerPanel() {
+  const [pending, setPending] = useState<(typeof ACTIONS)[number] | null>(null);
+
+  const run = async (a: PowerAction, label: string) => {
+    try {
+      await request("power", { action: a });
+      toast(`${label} sent`);
+    } catch (e) {
+      feedback("error");
+      toast((e as Error).message);
+    }
+  };
+
+  return (
+    <PanelScroll>
+      <div className="grid grid-cols-2 gap-3">
+        {ACTIONS.map((x) => (
+          <Pressable
+            key={x.a}
+            onPress={() => (x.confirm ? setPending(x) : run(x.a, x.label))}
+            className={cx("flex min-h-28 flex-col items-center justify-center gap-2 rounded-3xl bg-surface shadow-[var(--shadow)]", x.danger && "text-danger")}
+          >
+            <Icon name={x.icon} size={30} />
+            <span className="text-[15px] font-semibold">{x.label}</span>
+          </Pressable>
+        ))}
+      </div>
+      <p className="mt-4 px-1 text-[12px] text-fg-2">Restart and shut down ask macOS through System Events; the first time, macOS asks you to allow the agent to control it.</p>
+
+      <Sheet open={!!pending} onClose={() => setPending(null)} title={pending?.label}>
+        {pending && (
+          <>
+            <p className="mb-4 text-center text-[15px] text-fg-2">{pending.confirm}</p>
+            <div className="space-y-2">
+              <button
+                type="button"
+                className={cx("control min-h-12 w-full rounded-2xl font-semibold text-white", pending.danger ? "bg-danger" : "bg-accent")}
+                onClick={() => { void run(pending.a, pending.label); setPending(null); }}
+              >
+                {pending.label}
+              </button>
+              <button type="button" className="control min-h-12 w-full rounded-2xl bg-surface-2 font-semibold" onClick={() => setPending(null)}>Cancel</button>
+            </div>
+          </>
+        )}
+      </Sheet>
+    </PanelScroll>
+  );
+}

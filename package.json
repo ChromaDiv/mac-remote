@@ -1,0 +1,16 @@
+{
+  "name": "mac-remote",
+  "private": true,
+  "workspaces": ["protocol", "agent", "web"],
+  "scripts": {
+    "build": "npm run build -w agent && npm run build -w web",
+    "test": "npm test -w protocol && npm test -w agent && npm test -w web",
+    "typecheck": "npm run typecheck -w protocol && npm run typecheck -w agent && npm run typecheck -w web",
+    "agent": "node agent/dist/agent.js",
+    "pair": "node agent/dist/agent.js pair",
+    "dev:web": "npm run dev -w web",
+    "doctor": "node agent/dist/agent.js doctor",
+    "install-service": "npm run install-service -w agent"
+  },
+  "engines": { "node": ">=20" }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "@macremote/agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "bin": { "mac-remote-agent": "dist/agent.js" },
+  "scripts": {
+    "build:helper": "sh helper/build.sh",
+    "build:js": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/agent.js --external:bufferutil --external:utf-8-validate --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
+    "build": "npm run build:helper && npm run build:js",
+    "start": "node dist/agent.js",
+    "dev": "tsx src/index.ts",
+    "mock": "tsx src/index.ts --mock",
+    "pair": "tsx src/index.ts pair",
+    "doctor": "tsx src/index.ts doctor",
+    "install-service": "npm run build && node dist/agent.js install-service",
+    "uninstall-service": "tsx src/index.ts uninstall-service",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@macremote/protocol": "1.0.0",
+    "qrcode-terminal": "0.12.0",
+    "ws": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@types/qrcode-terminal": "0.12.2",
+    "@types/ws": "8.18.2",
+    "esbuild": "0.28.2",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}

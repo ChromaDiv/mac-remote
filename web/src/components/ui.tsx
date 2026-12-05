@@ -1,0 +1,226 @@
+"use client";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { feedback, unlockAudio } from "@/lib/feedback";
+
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
+export { cx };
+
+/** Pointer capture keeps a gesture alive when the finger leaves the element. Never let it throw. */
+export function capture(el: Element | null | undefined, pointerId: number): void {
+  try { el?.setPointerCapture(pointerId); } catch { /* pointer already gone (e.g. cancelled by iOS) */ }
+}
+
+export interface PressableProps {
+  onPress?: () => void;
+  onLongPress?: () => void;
+  onDown?: () => void;
+  onUp?: (cancelled: boolean, heldMs: number) => void;
+  /** Auto-repeat onPress while held (arrows, delete). */
+  repeat?: boolean;
+  longPressMs?: number;
+  className?: string;
+  style?: CSSProperties;
+  children?: ReactNode;
+  disabled?: boolean;
+  active?: boolean;
+  label?: string;
+  sound?: boolean;
+}
+
+/**
+ * Button with instant pointer-down visual feedback (no :active lag on iOS), fires on release
+ * like native controls, supports long-press and key-repeat. Never selects text.
+ */
+export function Pressable({
+  onPress, onLongPress, onDown, onUp, repeat, longPressMs = 500, className, style, children, disabled, active, label, sound = true,
+}: PressableProps) {
+  const [pressed, setPressed] = useState(false);
+  const st = useRef({ id: -1, t: 0, long: false, timer: 0 as unknown as ReturnType<typeof setTimeout>, rep: 0 as unknown as ReturnType<typeof setInterval>, x: 0, y: 0 });
+
+  const clear = () => { clearTimeout(st.current.timer); clearInterval(st.current.rep); };
+  useEffect(() => clear, []);
+
+  const end = (e: React.PointerEvent, cancelled: boolean) => {
+    if (e.pointerId !== st.current.id) return;
+    st.current.id = -1;
+    clear();
+    setPressed(false);
+    const held = performance.now() - st.current.t;
+    onUp?.(cancelled, held);
+    if (!cancelled && !st.current.long && !(repeat && held > 400)) onPress?.();
+  };
+
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={active}
+      disabled={disabled}
+      data-pressed={pressed}
+      className={cx("pressable control no-touch select-none outline-none disabled:opacity-40", className)}
+      style={style}
+      onContextMenu={(e) => e.preventDefault()}
+      onPointerDown={(e) => {
+        if (disabled || st.current.id !== -1) return;
+        capture(e.currentTarget, e.pointerId);
+        unlockAudio();
+        st.current = { ...st.current, id: e.pointerId, t: performance.now(), long: false, x: e.clientX, y: e.clientY };
+        setPressed(true);
+        if (sound) feedback("tick");
+        onDown?.();
+        if (onLongPress) {
+          st.current.timer = setTimeout(() => { st.current.long = true; setPressed(false); feedback("lock"); onLongPress(); }, longPressMs);
+        } else if (repeat && onPress) {
+          st.current.timer = setTimeout(() => { onPress(); st.current.rep = setInterval(onPress, 55); }, 400);
+        }
+      }}
+      onPointerMove={(e) => {
+        if (e.pointerId !== st.current.id) return;
+        // Sliding a finger off a key cancels it, like native buttons.
+        if (Math.hypot(e.clientX - st.current.x, e.clientY - st.current.y) > 40) end(e, true);
+      }}
+      onPointerUp={(e) => end(e, false)}
+      onPointerCancel={(e) => end(e, true)}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function Key({ children, className, wide, accent, active, ...p }: PressableProps & { wide?: boolean; accent?: boolean }) {
+  return (
+    <Pressable
+      {...p}
+      active={active}
+      className={cx(
+        "min-h-11 min-w-11 rounded-xl px-3 text-[15px] font-medium shadow-[var(--shadow)] flex items-center justify-center gap-1",
+        active ? "bg-accent text-white" : accent ? "bg-accent text-white" : "bg-surface text-fg",
+        wide && "flex-1",
+        className,
+      )}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+export function Section({ title, children, right, className }: { title?: string; children: ReactNode; right?: ReactNode; className?: string }) {
+  return (
+    <section className={cx("mb-5", className)}>
+      {(title || right) && (
+        <div className="mb-2 flex items-center justify-between px-1">
+          {title && <h2 className="text-[13px] font-semibold uppercase tracking-wide text-fg-2">{title}</h2>}
+          {right}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+export function Card({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cx("rounded-2xl bg-surface shadow-[var(--shadow)]", className)}>{children}</div>;
+}
+
+export function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-12 items-center justify-between gap-3 border-b border-line px-4 py-2 last:border-b-0">
+      <div className="min-w-0">
+        <div className="text-[15px]">{label}</div>
+        {hint && <div className="text-[12px] text-fg-2">{hint}</div>}
+      </div>
+      <div className="shrink-0">{children}</div>
+    </div>
+  );
+}
+
+export function Toggle({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label?: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={value}
+      aria-label={label}
+      onClick={() => { feedback("tick"); onChange(!value); }}
+      className={cx("control relative h-[31px] w-[51px] rounded-full transition-colors duration-200", value ? "bg-ok" : "bg-surface-3")}
+    >
+      <span className={cx("absolute left-0 top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow transition-transform duration-200", value ? "translate-x-[22px]" : "translate-x-[2px]")} />
+    </button>
+  );
+}
+
+export function Slider({ value, min, max, step = 1, onChange, onCommit, className, label }: {
+  value: number; min: number; max: number; step?: number; onChange: (v: number) => void; onCommit?: (v: number) => void; className?: string; label?: string;
+}) {
+  const fill = ((value - min) / (max - min)) * 100;
+  return (
+    <input
+      type="range"
+      aria-label={label}
+      className={cx("control w-full", className)}
+      style={{ "--fill": `${fill}%` } as CSSProperties}
+      min={min}
+      max={max}
+      step={step}
+      value={value}
+      onChange={(e) => onChange(Number(e.target.value))}
+      onPointerUp={(e) => onCommit?.(Number((e.target as HTMLInputElement).value))}
+    />
+  );
+}
+
+export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <div className="control flex rounded-[10px] bg-surface-2 p-[2px]">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          onClick={() => { feedback("tick"); onChange(o.value); }}
+          className={cx("min-h-8 flex-1 rounded-[8px] px-3 text-[13px] font-medium transition-all", value === o.value ? "bg-surface shadow-[var(--shadow)]" : "text-fg-2")}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title?: string; children: ReactNode }) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true">
+      <div className="fade-in absolute inset-0 bg-black/40" onClick={onClose} />
+      <div className="sheet-in safe-bottom relative w-full max-w-lg rounded-t-3xl bg-surface px-4 pb-4 pt-2 shadow-2xl">
+        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-surface-3" />
+        {title && <h3 className="mb-3 text-center text-[17px] font-semibold">{title}</h3>}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function PanelScroll({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cx("scroll-y panel-in h-full px-4 pb-6 pt-2", className)}>{children}</div>;
+}
+
+let toastSet: ((m: string | null) => void) | null = null;
+export function toast(msg: string) { toastSet?.(msg); }
+export function ToastHost() {
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    toastSet = setMsg;
+    return () => { toastSet = null; };
+  }, []);
+  useEffect(() => {
+    if (!msg) return;
+    const t = setTimeout(() => setMsg(null), 2200);
+    return () => clearTimeout(t);
+  }, [msg]);
+  if (!msg) return null;
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+56px)] z-[60] flex justify-center px-6">
+      <div className="fade-in glass rounded-full px-4 py-2 text-[14px] font-medium shadow-lg">{msg}</div>
+    </div>
+  );
+}

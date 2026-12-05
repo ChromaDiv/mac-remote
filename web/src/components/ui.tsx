@@ -226,7 +226,7 @@ export function ToastHost() {
   }, [msg]);
   if (!msg) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+56px)] z-[60] flex justify-center px-6">
+    <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+56px)] z-[110] flex justify-center px-6">
       <div className="fade-in glass-float rounded-full px-4 py-2.5 text-[15px] font-semibold">{msg}</div>
     </div>
   );

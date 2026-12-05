@@ -2,10 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Mac Remote</string>
-  <key>CFBundleDisplayName</key><string>Mac Remote</string>
+  <key>CFBundleName</key><string>Desk Remote</string>
+  <key>CFBundleDisplayName</key><string>Desk Remote</string>
+  <!-- Kept from the "Mac Remote" days so settings and pairing carry over. -->
   <key>CFBundleIdentifier</key><string>dev.macremote.app</string>
-  <key>CFBundleExecutable</key><string>MacRemote</string>
+  <key>CFBundleExecutable</key><string>DeskRemote</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>__VERSION__</string>
@@ -15,7 +16,7 @@
   <!-- A remote control must answer instantly: never let App Nap throttle it or its agent. -->
   <key>NSAppSleepDisabled</key><true/>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSHumanReadableCopyright</key><string>Free and open source. github.com/ChromaDiv/mac-remote</string>
-  <key>NSAppleEventsUsageDescription</key><string>Mac Remote shows the current Music or Spotify track on your iPhone and lets it restart or shut down the Mac when you ask.</string>
+  <key>NSHumanReadableCopyright</key><string>Desk Remote by ChromaDiv. Free and open source: github.com/ChromaDiv/mac-remote</string>
+  <key>NSAppleEventsUsageDescription</key><string>Desk Remote shows the current Music or Spotify track on your phone and lets it restart or shut down the Mac when you ask.</string>
 </dict>
 </plist>

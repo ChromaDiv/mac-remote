@@ -1,7 +1,7 @@
 {
-  "name": "Mac Remote",
-  "short_name": "Remote",
-  "description": "Mouse, keyboard, trackpad and media remote for your Mac",
+  "name": "Desk Remote",
+  "short_name": "Desk Remote",
+  "description": "Mouse, keyboard, trackpad and media remote for your Mac or Windows PC",
   "id": "/",
   "start_url": "/",
   "scope": "/",

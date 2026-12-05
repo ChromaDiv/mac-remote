@@ -19,7 +19,7 @@ export function helperPath(): string {
   if (process.env.MACREMOTE_HELPER) return process.env.MACREMOTE_HELPER;
   // Works from src/ (tsx) and from dist/ (bundled): both are one level below the package root.
   const here = dirname(fileURLToPath(import.meta.url));
-  return resolve(here, "..", "helper", "build", "macremote-helper");
+  return resolve(here, "..", "helper", "build", process.platform === "win32" ? "DeskRemote.exe" : "macremote-helper");
 }
 
 type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void; timer: NodeJS.Timeout };
@@ -45,7 +45,7 @@ export class NativeHelper implements Helper {
   private start(): void {
     // The menu bar app runs its own executable as the helper (MACREMOTE_HELPER_ARGS=--helper).
     const args = (process.env.MACREMOTE_HELPER_ARGS ?? "").split(" ").filter(Boolean);
-    const proc = spawn(this.path, args, { stdio: ["pipe", "pipe", "pipe"] });
+    const proc = spawn(this.path, args, { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
     this.proc = proc;
     this.buf = "";
     const queue = new CommandQueue((line) => proc.stdin.write(line));
@@ -86,8 +86,8 @@ export class NativeHelper implements Helper {
         const mark = (v: boolean | undefined) => (v === undefined ? "?" : v ? "yes" : "NO");
         log.info(`Helper ready: Accessibility ${mark(p.accessibility)}, can post input events ${mark(p.postEvents)}, Screen Recording ${mark(p.screenRecording)}`);
         emit({ ev: "helper", ...p });
-        if (!p.accessibility || p.postEvents === false) {
-          log.warn("macOS will ignore mouse and keyboard events: allow Mac Remote in System Settings → Privacy & Security → Accessibility.");
+        if (process.platform === "darwin" && (!p.accessibility || p.postEvents === false)) {
+          log.warn("macOS will ignore mouse and keyboard events: allow Desk Remote in System Settings → Privacy & Security → Accessibility.");
         }
         continue;
       }

@@ -1,4 +1,5 @@
 "use client";
+import { computerName } from "@/lib/os";
 import { useEffect, useRef, useState } from "react";
 import { click, getTransport, request } from "@/lib/remote";
 import { useConnected } from "@/lib/hooks";
@@ -65,7 +66,7 @@ export function PeekPanel() {
       <div className="control no-touch relative min-h-0 flex-1 overflow-hidden rounded-[26px] bg-black shadow-[var(--shadow-lg)]" onPointerUp={tap}>
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img ref={img} src={src} alt="Mac screen" className="h-full w-full object-contain" draggable={false} />
+          <img ref={img} src={src} alt={`${computerName()} screen`} className="h-full w-full object-contain" draggable={false} />
         ) : (
           <div className="flex h-full items-center justify-center p-6 text-center text-[15px] text-white/70">
             {error ?? (connected ? "Capturing…" : "Not connected")}

@@ -1,5 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
+import { canVibrate, deviceName, platform } from "@/lib/device";
+import { computerName, useDesktopOs } from "@/lib/os";
+import { useEffect, useRef, useState } from "react";
+import { customWallpaperStore, customWallpaperStyle, prepareWallpaper, saveCustomWallpaper } from "@/lib/wallpaper";
 import { ACCENTS, DEFAULT_SETTINGS, WALLPAPERS, orderedPanels, settingsStore, wallpaperOf, type Accent, type PanelId } from "@/lib/settings";
 import { useStore } from "@/lib/store";
 import { connStore, request } from "@/lib/remote";
@@ -15,6 +18,7 @@ export function SettingsPanel() {
   const conn = useStore(connStore);
   const pairing = useStore(pairingStore, (p) => p.pairing);
   const [status, setStatus] = useState<AgentStatus | null>(null);
+  const os = useDesktopOs();
   const set = settingsStore.set;
   const panels = orderedPanels(s);
 
@@ -42,14 +46,15 @@ export function SettingsPanel() {
           <Row label="Air mouse speed" hint={s.airSensitivity.toFixed(1) + "×"}>
             <div className="w-40"><Slider label="Air mouse speed" value={s.airSensitivity} min={0.3} max={3} step={0.1} onChange={(v) => set({ airSensitivity: v })} /></div>
           </Row>
-          <Row label="Three fingers" hint={s.threeFinger === "drag" ? "Move to drag, like Three-finger drag on a Mac" : "Swipe ← → for Spaces, ↑ Mission Control, ↓ App Exposé"}>
+          <Row label="Three fingers" hint={s.threeFinger === "drag" ? "Move to drag, like three-finger drag on a laptop" : os === "windows" ? "Swipe ← → for desktops, ↑ Task View, ↓ show desktop" : "Swipe ← → for Spaces, ↑ Mission Control, ↓ App Exposé"}>
             <Segmented value={s.threeFinger ?? "swipe"} onChange={(v) => set({ threeFinger: v })} options={[{ value: "swipe", label: "Swipe" }, { value: "drag", label: "Drag" }]} />
           </Row>
           <Row label="Left-handed layout"><Toggle value={s.leftHanded} onChange={(v) => set({ leftHanded: v })} /></Row>
           <Row label="Mouse buttons"><Toggle value={s.showMouseButtons} onChange={(v) => set({ showMouseButtons: v })} /></Row>
           <Row label="Scroll strip"><Toggle value={s.showScrollStrip} onChange={(v) => set({ showScrollStrip: v })} /></Row>
-          <Row label="Keep iPhone awake" hint="While the trackpad or presenter is open"><Toggle value={s.keepAwake} onChange={(v) => set({ keepAwake: v })} /></Row>
-          <Row label="Click sounds" hint="Muted by the silent switch"><Toggle value={s.sound} onChange={(v) => set({ sound: v })} /></Row>
+          <Row label={`Keep ${deviceName()} awake`} hint="While the trackpad or presenter is open"><Toggle value={s.keepAwake} onChange={(v) => set({ keepAwake: v })} /></Row>
+          <Row label="Click sounds" hint={platform() === "ios" ? "Muted by the silent switch" : undefined}><Toggle value={s.sound} onChange={(v) => set({ sound: v })} /></Row>
+          {canVibrate() && <Row label="Vibration" hint="Short buzz on clicks"><Toggle value={s.haptics !== false} onChange={(v) => set({ haptics: v })} /></Row>}
         </Card>
       </Section>
 
@@ -64,29 +69,7 @@ export function SettingsPanel() {
             ))}
           </div>
           <div className="mb-1 mt-1 text-[13px] text-fg-2">Background</div>
-          <div className="grid grid-cols-4 gap-2.5">
-            {WALLPAPERS.map((w) => {
-              const selected = wallpaperOf(s) === w.id;
-              return (
-                <button key={w.id} type="button" onClick={() => set({ wallpaper: w.id })} className="control flex flex-col items-center gap-1.5" aria-pressed={selected}>
-                  <span
-                    className={cx(
-                      "wallpaper relative flex h-[72px] w-full items-end justify-end overflow-hidden rounded-[16px] p-1.5 transition-transform duration-200",
-                      `wp-${w.id}`,
-                      selected ? "scale-[1.03] shadow-[0_0_0_2.5px_var(--accent)]" : "shadow-[inset_0_0_0_0.5px_var(--hairline)]",
-                    )}
-                  >
-                    {selected && (
-                      <span className="relative flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white">
-                        <Icon name="check" size={13} />
-                      </span>
-                    )}
-                  </span>
-                  <span className={cx("text-[12px]", selected ? "font-semibold text-fg" : "text-fg-2")}>{w.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <WallpaperPicker />
         </Card>
       </Section>
 
@@ -111,17 +94,17 @@ export function SettingsPanel() {
         </Card>
       </Section>
 
-      <Section title="Mac">
+      <Section title={computerName(os)}>
         <Card>
           <Row label="Host" hint={conn.host ?? pairing?.host ?? "—"}><span className={cx("text-[13px] font-semibold", conn.status === "open" ? "text-ok" : "text-warn")}>{conn.status}</span></Row>
-          <Row label="Agent permissions" hint={status ? `Accessibility ${status.accessibility ? "✓" : "✗"} · Screen Recording ${status.screenRecording ? "✓" : "✗"} · v${status.version}` : "Tap Check"}>
+          <Row label="Agent" hint={status ? (status.os === "windows" ? `Windows · input ${status.helper ? "✓" : "✗"} · v${status.version}` : `Accessibility ${status.accessibility ? "✓" : "✗"} · Screen Recording ${status.screenRecording ? "✓" : "✗"} · v${status.version}`) : "Tap Check"}>
             <button type="button" className="control rounded-full bg-surface-2 px-3 py-1.5 text-[13px] font-semibold" onClick={() => request("status").then(setStatus).catch((e) => toast((e as Error).message))}>Check</button>
           </Row>
           <Row label="Display info" hint={useDisplayInfo()}><span /></Row>
-          <Row label="Demo mode" hint="Use a simulated Mac">
+          <Row label="Demo mode" hint={`Use a simulated ${computerName(os)}`}>
             <Toggle value={pairing?.host === "mock"} onChange={(v) => savePairing(v ? { host: "mock", token: "mock-token-mock-token-mock" } : null)} />
           </Row>
-          <Row label="Unpair this iPhone">
+          <Row label={`Unpair this ${deviceName()}`}>
             <button type="button" className="control rounded-full bg-surface-2 px-3 py-1.5 text-[13px] font-semibold text-danger" onClick={() => savePairing(null)}>Unpair</button>
           </Row>
         </Card>
@@ -135,7 +118,7 @@ export function SettingsPanel() {
 }
 
 /**
- * What iOS reports about the screen: Home Screen mode, safe areas and the app's height vs the
+ * What the phone reports about the screen: Home Screen mode, safe areas and the app's height vs the
  * screen's. Shown so layout issues on a real iPhone can be diagnosed from one screenshot.
  */
 function useDisplayInfo(): string {
@@ -159,3 +142,79 @@ function useDisplayInfo(): string {
   return info;
 }
 
+
+/** Background themes plus "Custom": a photo from the phone, with a dim slider for readability. */
+function WallpaperPicker() {
+  const s = useStore(settingsStore);
+  const image = useStore(customWallpaperStore, (c) => c.image);
+  const current = wallpaperOf(s, !!image);
+  const file = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+
+  const pick = () => file.current?.click();
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    setBusy(true);
+    const previous = customWallpaperStore.get().image;
+    try {
+      const data = await prepareWallpaper(f);
+      if (!saveCustomWallpaper(data)) {
+        saveCustomWallpaper(previous);
+        toast("Not enough storage for this photo. Try a smaller one.");
+        return;
+      }
+      settingsStore.set({ wallpaper: "custom" });
+    } catch (e) {
+      toast((e as Error).message || "Couldn't use this photo.");
+    } finally {
+      setBusy(false);
+      if (file.current) file.current.value = "";
+    }
+  };
+
+  const tile = (id: string, label: string, selected: boolean, onClick: () => void, extra?: { style?: React.CSSProperties; empty?: boolean }) => (
+    <button key={id} type="button" onClick={onClick} className="control flex flex-col items-center gap-1.5" aria-pressed={selected} aria-label={label}>
+      <span
+        className={cx(
+          "wallpaper wp-tile relative flex h-[72px] w-full items-end justify-end overflow-hidden rounded-[16px] p-1.5 transition-transform duration-200",
+          `wp-${id}`,
+          extra?.empty && "items-center justify-center bg-surface-2 text-fg-2",
+          selected ? "scale-[1.03] shadow-[0_0_0_2.5px_var(--accent)]" : "shadow-[inset_0_0_0_0.5px_var(--hairline)]",
+        )}
+        style={extra?.style}
+      >
+        {extra?.empty && <Icon name={busy ? "reload" : "plus"} size={24} className={busy ? "animate-spin" : undefined} />}
+        {selected && (
+          <span className="relative flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white">
+            <Icon name="check" size={13} />
+          </span>
+        )}
+      </span>
+      <span className={cx("text-[12px]", selected ? "font-semibold text-fg" : "text-fg-2")}>{label}</span>
+    </button>
+  );
+
+  return (
+    <>
+      <div className="grid grid-cols-4 gap-2.5">
+        {WALLPAPERS.map((w) => tile(w.id, w.label, current === w.id, () => settingsStore.set({ wallpaper: w.id })))}
+        {image
+          ? tile("custom", "Photo", current === "custom", () => (current === "custom" ? pick() : settingsStore.set({ wallpaper: "custom" })), { style: customWallpaperStyle(image, 0) })
+          : tile("custom-empty", "Photo", false, pick, { empty: true })}
+      </div>
+      <input ref={file} type="file" accept="image/*" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
+      {current === "custom" && image && (
+        <div className="space-y-3 pt-1">
+          <div className="flex items-center gap-3">
+            <span className="w-14 shrink-0 text-[13px] text-fg-2">Dim</span>
+            <div className="flex-1"><Slider label="Dim photo" value={s.wallpaperDim ?? 0.25} min={0} max={0.7} step={0.05} onChange={(v) => settingsStore.set({ wallpaperDim: v })} /></div>
+          </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={pick} className="pressable control min-h-11 flex-1 rounded-[14px] bg-surface-2 text-[15px] font-semibold">Change photo</button>
+            <button type="button" onClick={() => { saveCustomWallpaper(null); settingsStore.set({ wallpaper: "graphite" }); }} className="pressable control min-h-11 flex-1 rounded-[14px] bg-surface-2 text-[15px] font-semibold text-danger">Remove</button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

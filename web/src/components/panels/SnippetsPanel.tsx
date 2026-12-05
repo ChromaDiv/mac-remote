@@ -1,4 +1,5 @@
 "use client";
+import { computerName } from "@/lib/os";
 import { useState } from "react";
 import { getTransport, sendKey } from "@/lib/remote";
 import { settingsStore, uid, type Snippet } from "@/lib/settings";
@@ -31,7 +32,7 @@ export function SnippetsPanel() {
         <button type="button" className="pressable control flex min-h-14 w-full items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-line text-[16px] font-semibold text-accent" onClick={() => setEdit({ id: uid(), name: "", text: "", pressReturn: false })}>
           <Icon name="plus" size={20} /> New snippet
         </button>
-        <p className="px-1 pt-1 text-[13px] text-fg-2">Tap to type it on the Mac. Long-press to edit or delete.</p>
+        <p className="px-1 pt-1 text-[13px] text-fg-2">Tap to type it on the {computerName()}. Long-press to edit or delete.</p>
       </div>
       <SnippetEditor value={edit} onClose={() => setEdit(null)} />
     </PanelScroll>

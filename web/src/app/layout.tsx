@@ -8,15 +8,15 @@ const SPLASH: [number, number, number][] = [
 ];
 
 export const metadata: Metadata = {
-  title: "Mac Remote",
-  description: "Control your Mac from your iPhone",
+  title: "Desk Remote",
+  description: "Control your Mac or Windows PC from your iPhone or Android phone",
   manifest: "/manifest.webmanifest",
-  applicationName: "Mac Remote",
+  applicationName: "Desk Remote",
   // Home Screen app tags are written in <head> below (not appleWebApp), so that there's exactly one
   // status bar style tag and it can follow the theme.
   icons: {
     icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
-    apple: [{ url: "/icons/apple-touch-icon.png?v=4", sizes: "1024x1024" }],
+    apple: [{ url: "/icons/apple-touch-icon.png?v=5", sizes: "1024x1024" }],
   },
   formatDetection: { telephone: false, email: false, address: false },
 };
@@ -47,7 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: statusBarScript }} />
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-title" content="Remote" />
+        <meta name="apple-mobile-web-app-title" content="Desk Remote" />
         {SPLASH.flatMap(([w, h, r]) => [
           <link key={`p${w}${h}${r}`} rel="apple-touch-startup-image" href={`/splash/splash-${w * r}x${h * r}.png`}
             media={`(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${r}) and (orientation: portrait)`} />,

@@ -28,7 +28,7 @@ export class MockSocket implements SocketLike {
   binaryType = "arraybuffer";
   readyState = 0;
   bufferedAmount = 0;
-  readonly via = "Demo (simulated Mac)";
+  readonly via = mockOs() === "windows" ? "Demo (simulated PC)" : "Demo (simulated Mac)";
   onopen: SocketLike["onopen"] = null;
   onmessage: SocketLike["onmessage"] = null;
   onclose: SocketLike["onclose"] = null;
@@ -65,6 +65,7 @@ export class MockSocket implements SocketLike {
       if (f && f.type === FRAME_MOVE) {
         this.cursor.x = Math.min(W - 1, Math.max(0, this.cursor.x + f.dx));
         this.cursor.y = Math.min(H - 1, Math.max(0, this.cursor.y + f.dy));
+        (globalThis as { __mockCursor?: { x: number; y: number } }).__mockCursor = { ...this.cursor }; // for automated UI checks
       }
       return;
     }
@@ -72,7 +73,8 @@ export class MockSocket implements SocketLike {
     if (!this.authed) {
       if (msg.t === "hello") {
         this.authed = true;
-        this.reply({ t: "welcome", v: 1, host: "mock-mac.tail0000.ts.net", version: "mock" });
+        const os = mockOs();
+        this.reply({ t: "welcome", v: 1, host: os === "windows" ? "mock-pc.tail0000.ts.net" : "mock-mac.tail0000.ts.net", version: "mock", os });
       }
       return;
     }
@@ -146,7 +148,7 @@ export class MockSocket implements SocketLike {
     grad.addColorStop(0, "#3a1c71"); grad.addColorStop(0.5, "#d76d77"); grad.addColorStop(1, "#ffaf7b");
     g.fillStyle = grad; g.fillRect(0, 0, w, h);
     g.fillStyle = "rgba(255,255,255,0.85)"; g.fillRect(0, 0, w, 24 * s);
-    g.fillStyle = "#222"; g.font = `${13 * s}px -apple-system, sans-serif`; g.fillText("  Mock Mac — " + new Date().toLocaleTimeString(), 6 * s, 16 * s);
+    g.fillStyle = "#222"; g.font = `${13 * s}px -apple-system, sans-serif`; g.fillText((mockOs() === "windows" ? "  Mock PC — " : "  Mock Mac — ") + new Date().toLocaleTimeString(), 6 * s, 16 * s);
     g.fillStyle = "rgba(255,255,255,0.95)"; g.fillRect(160 * s, 120 * s, 760 * s, 480 * s);
     g.fillStyle = "#333";
     this.log.forEach((l, i) => g.fillText(l.slice(0, 80), 180 * s, (170 + i * 26) * s));
@@ -164,4 +166,9 @@ export class MockSocket implements SocketLike {
     this.readyState = 3;
     setTimeout(() => this.onclose?.({ code: 1000 }), 0);
   }
+}
+
+/** Demo computer type: `?mock=windows` (remembered) shows a Windows PC, otherwise a Mac. */
+function mockOs(): "mac" | "windows" {
+  try { return localStorage.getItem("macremote.mock.os") === "windows" ? "windows" : "mac"; } catch { return "mac"; }
 }

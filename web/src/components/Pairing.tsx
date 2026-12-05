@@ -4,17 +4,20 @@ import jsQR from "jsqr";
 import { parsePairing, savePairing } from "@/lib/pairing";
 import { Icon } from "./Icon";
 import { cx } from "./ui";
+import { canInstall, deviceName, isStandalone, onInstallChange, platform, promptInstall } from "@/lib/device";
 
 // Pairing happens inside the app: on iOS, the Home Screen app has its own storage, separate
 // from Safari, so a QR code scanned with the Camera app would pair Safari, not this app.
+// (On Android the installed app shares Chrome's storage, so either way works.)
 export function Pairing() {
   const [mode, setMode] = useState<"menu" | "scan" | "manual">("menu");
   const [error, setError] = useState<string | null>(null);
   const [host, setHost] = useState("");
   const [token, setToken] = useState("");
-  const standalone = typeof window !== "undefined" && (matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone);
-  // A Mac browser (not an iPad, which also reports "Macintosh" but has touch).
-  const isMac = typeof navigator !== "undefined" && /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints < 2;
+  const standalone = isStandalone();
+  const os = platform();
+  const isDesktop = os === "mac" || os === "windows";
+  const installable = useInstallable();
 
   const paste = async () => {
     setError(null);
@@ -39,16 +42,25 @@ export function Pairing() {
               <Icon name="trackpad" size={46} />
             </div>
           </div>
-          <h1 className="text-[34px] font-bold leading-tight tracking-[-0.025em]">Mac Remote</h1>
-          <p className="mx-auto mt-2 max-w-[300px] text-[17px] leading-snug text-fg-2">Your iPhone becomes a trackpad, keyboard and remote for your Mac.</p>
+          <h1 className="text-[34px] font-bold leading-tight tracking-[-0.025em]">Desk Remote</h1>
+          <p className="mt-0.5 text-[13px] font-medium text-fg-2">by ChromaDiv</p>
+          <p className="mx-auto mt-2 max-w-[300px] text-[17px] leading-snug text-fg-2">Your {deviceName()} becomes a trackpad, keyboard and remote for your Mac or PC.</p>
         </div>
 
-        {isMac ? <MacInstall /> : (
+        {isDesktop ? <DesktopInstall os={os === "windows" ? "windows" : "mac"} /> : (
           <ol className="card mb-6 space-y-3.5 rounded-[24px] p-4 text-[15px] leading-snug text-fg-2">
             {[
-              <>On your Mac, install <b className="text-fg">Mac Remote</b>. Open this page on the Mac for the one-line installer.</>,
-              ...(!standalone ? [<>In Safari, tap <b className="text-fg">Share → Add to Home Screen</b>, then open Mac Remote from your Home Screen.</>] : []),
-              <>Tap <b className="text-fg">Scan QR code</b> and scan the code shown on your Mac.</>,
+              <>On your Mac or Windows PC, install <b className="text-fg">Desk Remote</b>. Open this page on the computer for the one-line installer.</>,
+              ...(standalone ? [] : os === "android" ? [
+                installable
+                  ? <>Tap <b className="text-fg">Install app</b> below, then open Desk Remote from your home screen.</>
+                  : <>In Chrome, tap <b className="text-fg">⋮ → Add to Home screen</b> (or <b className="text-fg">Install app</b>), then open Desk Remote from your home screen.</>,
+              ] : os === "ios" ? [
+                <>In Safari, tap <b className="text-fg">Share → Add to Home Screen</b>, then open Desk Remote from your Home Screen.</>,
+              ] : installable ? [
+                <>Tap <b className="text-fg">Install app</b> below to add Desk Remote to this device.</>,
+              ] : []),
+              <>Tap <b className="text-fg">Scan QR code</b> and scan the code shown on your computer.</>,
             ].map((step, i) => (
               <li key={i} className="flex gap-3">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[13px] font-bold text-accent">{i + 1}</span>
@@ -62,10 +74,11 @@ export function Pairing() {
 
         {mode === "menu" && (
           <div className="space-y-3">
-            <BigButton icon="qr" label="Scan QR code" onClick={() => { setError(null); setMode("scan"); }} primary />
+            {installable && !standalone && <BigButton icon="download" label="Install app" onClick={() => void promptInstall()} primary />}
+            <BigButton icon="qr" label="Scan QR code" onClick={() => { setError(null); setMode("scan"); }} primary={!installable || standalone} />
             <BigButton icon="paste" label="Paste pairing link" onClick={paste} />
             <BigButton icon="edit" label="Enter manually" onClick={() => setMode("manual")} />
-            <BigButton icon="eye" label="Try demo (mock Mac)" onClick={() => savePairing({ host: "mock", token: "mock-token-mock-token-mock" })} />
+            <BigButton icon="eye" label="Try demo (simulated computer)" onClick={() => savePairing({ host: "mock", token: "mock-token-mock-token-mock" })} />
           </div>
         )}
 
@@ -96,21 +109,37 @@ export function Pairing() {
   );
 }
 
-export const INSTALL_COMMAND = "curl -fsSL https://mac-remote.macremote-signal.workers.dev/install.sh | sh";
+const SITE = "https://mac-remote.macremote-signal.workers.dev";
+export const INSTALL_COMMAND = `curl -fsSL ${SITE}/install.sh | sh`;
+export const WINDOWS_INSTALL_COMMAND = `irm ${SITE}/install.ps1 | iex`;
 
-function MacInstall() {
+function DesktopInstall({ os }: { os: "mac" | "windows" }) {
   const [copied, setCopied] = useState(false);
+  const command = os === "windows" ? WINDOWS_INSTALL_COMMAND : INSTALL_COMMAND;
   const copy = async () => {
-    try { await navigator.clipboard.writeText(INSTALL_COMMAND); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* select manually */ }
+    try { await navigator.clipboard.writeText(command); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* select manually */ }
   };
   return (
     <div className="card mb-6 space-y-3 rounded-[24px] p-4 text-[15px] text-fg-2">
-      <p><b className="text-fg">Install on this Mac:</b> open Terminal (⌘ Space, type “Terminal”), paste this and press Return.</p>
-      <code className="block select-all break-all rounded-[14px] bg-bg p-3 font-mono text-[13px] text-fg shadow-[inset_0_0_0_0.5px_var(--hairline)]">{INSTALL_COMMAND}</code>
+      {os === "windows"
+        ? <p><b className="text-fg">Install on this PC:</b> open PowerShell (press Win, type “PowerShell”, press Enter), paste this and press Enter.</p>
+        : <p><b className="text-fg">Install on this Mac:</b> open Terminal (⌘ Space, type “Terminal”), paste this and press Return.</p>}
+      <code className="block select-all break-all rounded-[14px] bg-bg p-3 font-mono text-[13px] text-fg shadow-[inset_0_0_0_0.5px_var(--hairline)]">{command}</code>
       <button type="button" onClick={copy} className="pressable control min-h-12 w-full rounded-[16px] bg-accent font-semibold text-white">{copied ? "Copied ✓" : "Copy command"}</button>
-      <p>Mac Remote appears in the menu bar and shows QR codes for your iPhone. Free and <a className="text-accent underline" href="https://github.com/ChromaDiv/mac-remote">open source</a>.</p>
+      <p>
+        Desk Remote appears {os === "windows" ? "in the system tray" : "in the menu bar"} and shows QR codes for your iPhone or Android phone.
+        {os === "windows" && " If Windows SmartScreen appears, choose More info → Run anyway."}
+        {" "}Free and <a className="text-accent underline" href="https://github.com/ChromaDiv/mac-remote">open source</a>.
+      </p>
     </div>
   );
+}
+
+/** Whether Chrome offered to install the app (Android, desktop Chrome); updates live. */
+function useInstallable(): boolean {
+  const [can, setCan] = useState(canInstall);
+  useEffect(() => onInstallChange(() => setCan(canInstall())), []);
+  return can;
 }
 
 function BigButton({ icon, label, onClick, primary }: { icon: Parameters<typeof Icon>[0]["name"]; label: string; onClick: () => void; primary?: boolean }) {

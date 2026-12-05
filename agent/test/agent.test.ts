@@ -299,6 +299,42 @@ describe("AgentServer", () => {
   }, 10_000);
 });
 
+describe("Windows agent", () => {
+  it("says it is Windows and routes power, player scripts and now playing through the helper", async () => {
+    const helper = new MockHelper({ quiet: true });
+    const scripts: string[] = [];
+    const server = new AgentServer({
+      port: 0, token: TOKEN, origins: [ORIGIN], helper, publicHost: "pc", os: "windows",
+      runScript: async (s) => { scripts.push(s); return ""; },
+    });
+    await server.listen();
+    try {
+      const ws = await connect(server.port);
+      ws.send(JSON.stringify({ t: "hello", token: TOKEN, v: 1 }));
+      expect(await nextMsg(ws)).toMatchObject({ t: "welcome", os: "windows" });
+
+      ws.send(JSON.stringify({ t: "req", id: 1, m: "power", p: { action: "lock" } }));
+      expect((await nextMsg(ws)).ok).toBe(true);
+      ws.send(JSON.stringify({ t: "req", id: 2, m: "appScript", p: { app: "spotify", op: "next" } }));
+      expect((await nextMsg(ws)).ok).toBe(true);
+      ws.send(JSON.stringify({ t: "req", id: 3, m: "nowPlaying" }));
+      const np = await nextMsg(ws);
+      expect(np.ok).toBe(true);
+      ws.send(JSON.stringify({ t: "key", k: "tab", mods: ["win"] }));
+      await tick();
+
+      expect(scripts).toEqual([]); // no AppleScript on Windows
+      expect(helper.log).toContainEqual({ c: "power", action: "lock" });
+      expect(helper.log).toContainEqual({ c: "media", k: "next" });
+      expect(helper.log).toContainEqual({ c: "track" });
+      expect(helper.log).toContainEqual({ c: "key", k: "tab", mods: ["win"] });
+      ws.close();
+    } finally {
+      await server.close();
+    }
+  });
+});
+
 describe("local mode", () => {
   it("accepts the app's socket on the web port and rejects other origins", async () => {
     const root = mkdtempSync(join(tmpdir(), "mr-web-"));

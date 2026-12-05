@@ -1,11 +1,13 @@
 "use client";
+import { computerName } from "@/lib/os";
 import { useEffect, useState } from "react";
 import {
-  GENERIC_PRESET, PRESET_IDS, getPreset, resolvePreset, routeMediaAction,
+  getPreset, presetIdsFor, resolvePreset, routeMediaAction,
   type Action, type MediaActionKind, type MediaTarget,
 } from "@macremote/protocol";
 import { getTransport, media, request, runAction } from "@/lib/remote";
 import { settingsStore } from "@/lib/settings";
+import { useDesktopOs } from "@/lib/os";
 import { useStore } from "@/lib/store";
 import { usePoll, useRafThrottle } from "@/lib/hooks";
 import { Icon } from "../Icon";
@@ -23,14 +25,15 @@ const TARGET_TTL_MS = 60 * 60_000;
 export function MediaPanel() {
   const override = useStore(settingsStore, (s) => s.presetOverride);
   const { data: np, refresh } = usePoll("nowPlaying", undefined, 2000);
-  const resolved = resolvePreset(np);
+  const os = useDesktopOs();
+  const resolved = resolvePreset(np, os);
   if (resolved.needsFocus && np?.app) {
     lastTarget = { pid: np.app.pid, bundleId: np.app.bundleId, name: np.app.name, presetId: resolved.id, at: Date.now() };
   }
   const target = lastTarget && Date.now() - lastTarget.at < TARGET_TTL_MS ? lastTarget : null;
   // Auto: if nothing playable is in front but a player was recently, keep its controls.
-  const autoPreset = resolved === GENERIC_PRESET && target && !(np?.track?.state === "playing") ? getPreset(target.presetId) : resolved;
-  const preset = override ? getPreset(override) : autoPreset;
+  const autoPreset = resolved.id === "generic" && target && !(np?.track?.state === "playing") ? getPreset(target.presetId, os) : resolved;
+  const preset = override && presetIdsFor(os).includes(override) ? getPreset(override, os) : autoPreset;
   const [vol, setVol] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
   // Flip the icon the moment play/pause is tapped; the Mac's answer confirms it shortly after.
@@ -57,7 +60,8 @@ export function MediaPanel() {
   const track = np?.track;
   // The real playback state is only known for Music and Spotify (they report it through
   // AppleScript). Browsers don't share it, so their button shows a combined play/pause glyph.
-  const stateKnown = !!track && (preset.id === "music" || preset.id === "spotify");
+  // On Windows the agent reads the system media session, which reports the state for any player.
+  const stateKnown = !!track && (os === "windows" || preset.id === "music" || preset.id === "spotify");
   const realPlaying = stateKnown ? track!.state === "playing" : null;
   const shown = realPlaying === null ? null : optimistic && Date.now() < optimistic.until ? optimistic.playing : realPlaying;
   const playing = shown ?? undefined;
@@ -65,7 +69,7 @@ export function MediaPanel() {
   const title = showTrack ? track!.name || "Unknown track" : np?.windowTitle || np?.app?.name || "Nothing detected";
   const subtitle = showTrack
     ? `${track!.artist}${track!.album ? ` — ${track!.album}` : ""} · ${track!.source}`
-    : np?.app ? np.app.name : "Waiting for the Mac…";
+    : np?.app ? np.app.name : `Waiting for the ${computerName(os)}…`;
 
   return (
     <PanelScroll>
@@ -149,20 +153,20 @@ export function MediaPanel() {
         <div className="flex gap-2">
           <Key wide repeat onPress={() => media("brightdown")}><Icon name="sunDim" size={20} /> Dimmer</Key>
           <Key wide repeat onPress={() => media("brightup")}><Icon name="sun" size={20} /> Brighter</Key>
-          <Key wide onPress={() => act(preset.fullscreen ?? { type: "key", ch: "f", mods: ["cmd", "ctrl"] }, "fullscreen")}><Icon name="fullscreen" size={20} /> Full</Key>
+          <Key wide onPress={() => act(preset.fullscreen ?? (os === "windows" ? { type: "key", k: "f11" } : { type: "key", ch: "f", mods: ["cmd", "ctrl"] }), "fullscreen")}><Icon name="fullscreen" size={20} /> Full</Key>
         </div>
       </Section>
 
       <Section title="Control preset">
         <div className="flex flex-wrap gap-2">
-          {[null, ...PRESET_IDS].map((id) => (
+          {[null, ...presetIdsFor(os)].map((id) => (
             <button
               key={id ?? "auto"}
               type="button"
               onClick={() => settingsStore.set({ presetOverride: id })}
               className={cx("pressable control min-h-9 rounded-full px-3.5 text-[13px] font-semibold", override === id ? "bg-accent text-white" : "bg-surface")}
             >
-              {id ? getPreset(id).label : `Auto${!override ? ` (${resolvePreset(np).label})` : ""}`}
+              {id ? getPreset(id, os).label : `Auto${!override ? ` (${resolvePreset(np, os).label})` : ""}`}
             </button>
           ))}
         </div>

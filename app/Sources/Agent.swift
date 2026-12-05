@@ -28,7 +28,7 @@ final class Agent {
     static let logURL: URL = {
         let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("mac-remote.log")
+        return dir.appendingPathComponent("desk-remote.log")
     }()
 
     private var resources: URL { Bundle.main.resourceURL! }
@@ -40,7 +40,7 @@ final class Agent {
         // The helper is this app's own executable, started with --helper.
         let helper = Bundle.main.executableURL!
         guard FileManager.default.isExecutableFile(atPath: node.path) else {
-            state.lastError = "The app is incomplete (node missing). Reinstall Mac Remote."
+            state.lastError = "The app is incomplete (node missing). Reinstall Desk Remote."
             return
         }
 

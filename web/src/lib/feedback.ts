@@ -1,8 +1,10 @@
 "use client";
-// Feedback without vibration (iOS web apps cannot vibrate): optional short WebAudio ticks.
+// Feedback: optional short WebAudio ticks everywhere, plus short vibrations on Android
+// (iOS web apps cannot vibrate).
 // Visual feedback lives in components (ripples, pressed states). Note: iOS silences WebAudio
 // when the ring/silent switch is set to silent.
 import { settingsStore } from "./settings";
+import { canVibrate, vibrate } from "./device";
 
 let ctx: AudioContext | null = null;
 
@@ -26,8 +28,12 @@ const TONES: Record<Kind, [number, number, number]> = {
   error: [220, 0.08, 0.08],
 };
 
+const BUZZ: Record<Kind, number | number[]> = { tick: 6, click: 12, lock: 20, error: [30, 40, 30] };
+
 export function feedback(kind: Kind = "tick"): void {
-  if (!settingsStore.get().sound) return;
+  const s = settingsStore.get();
+  if (s.haptics !== false && canVibrate()) vibrate(BUZZ[kind]);
+  if (!s.sound) return;
   const a = audio();
   if (!a) return;
   const [freq, dur, gain] = TONES[kind];

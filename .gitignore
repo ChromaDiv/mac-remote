@@ -10,3 +10,8 @@ agent/helper/build
 .wrangler
 .dev.vars
 app/build/
+
+# Windows app
+windows/build/
+windows/DeskRemote/bin/
+windows/DeskRemote/obj/

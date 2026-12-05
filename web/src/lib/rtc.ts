@@ -4,6 +4,7 @@
 // the Mac answers, both trickle ICE candidates, and the data channels open directly between them.
 // After that the relay socket is closed. JSON travels on a reliable, ordered channel; pointer
 // frames on an unordered channel with no retransmits, so a lost packet never delays later motion.
+import { computerName } from "./os";
 import {
   CLOSE, DC_CONTROL, DC_POINTER, Reassembler, STUN_SERVERS, chunkText,
   deriveSignalKeys, newSid, open, relayUrl, seal, type SignalKeys, type SignalMsg,
@@ -63,7 +64,7 @@ export class RtcSocket implements SocketLike {
   private inbox: Promise<void> = Promise.resolve();
 
   constructor(private readonly o: RtcSocketOptions) {
-    this.timer = setTimeout(() => this.fail(CLOSE.RTC_FAILED, "Couldn't reach the Mac directly"), o.timeoutMs ?? 10_000);
+    this.timer = setTimeout(() => this.fail(CLOSE.RTC_FAILED, `Couldn't reach the ${computerName()} directly`), o.timeoutMs ?? 10_000);
     this.start().catch((e) => this.fail(CLOSE.RTC_FAILED, (e as Error).message));
   }
 
@@ -141,7 +142,7 @@ export class RtcSocket implements SocketLike {
     if (!text || !this.keys || !this.pc) return;
     let env: { from?: string; d?: string; sys?: string };
     try { env = JSON.parse(text); } catch { return; }
-    if (env.sys === "offline") { this.fail(CLOSE.MAC_OFFLINE, "Mac is offline (agent not running or no internet)"); return; }
+    if (env.sys === "offline") { this.fail(CLOSE.MAC_OFFLINE, `${computerName()} is offline (Desk Remote not running or no internet)`); return; }
     if (env.from !== "mac" || typeof env.d !== "string") return;
     const msg = await open(this.keys.key, env.d);
     if (!msg || msg.sid !== this.sid) return;
@@ -155,7 +156,7 @@ export class RtcSocket implements SocketLike {
       if (this.remoteSet) await pc.addIceCandidate(c).catch(() => {});
       else this.earlyCandidates.push(c);
     } else if (msg.k === "bye") {
-      this.fail(CLOSE.RTC_FAILED, "Mac refused the connection");
+      this.fail(CLOSE.RTC_FAILED, `${computerName()} refused the connection`);
     }
   }
 

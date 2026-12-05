@@ -1,17 +1,17 @@
 #!/bin/sh
-# Builds "Mac Remote.app" for one architecture: the menu bar app, the input helper, a Node runtime,
+# Builds "Desk Remote.app" for one architecture: the menu bar app, the input helper, a Node runtime,
 # the bundled agent with its WebRTC library, and the iPhone app (for local mode).
 #
 #   app/build.sh arm64|x86_64 [version]
 #
-# Runs on macOS (Xcode Command Line Tools). Output: app/build/<arch>/Mac Remote.app and a zip.
+# Runs on macOS (Xcode Command Line Tools). Output: app/build/<arch>/Desk Remote.app and a zip.
 set -eu
 ARCH="${1:?usage: build.sh arm64|x86_64 [version]}"
 VERSION="${2:-0.0.0-dev}"
 NODE_VERSION="${NODE_VERSION:-22.23.5}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/app/build/$ARCH"
-APP="$OUT/Mac Remote.app"
+APP="$OUT/Desk Remote.app"
 case "$ARCH" in
   arm64) NODE_ARCH=arm64; NPM_CPU=arm64 ;;
   x86_64) NODE_ARCH=x64; NPM_CPU=x64 ;;
@@ -30,7 +30,7 @@ HELPER_SOURCES="$(find "$ROOT/agent/helper/Sources" -name '*.swift' ! -name main
 swiftc -O -swift-version 5 -target "$TARGET" \
   -framework AppKit -framework SwiftUI -framework ServiceManagement -framework CoreImage -framework ApplicationServices \
   -framework Carbon -framework CoreAudio -framework AudioToolbox -framework ScreenCaptureKit -framework ImageIO \
-  -o "$APP/Contents/MacOS/MacRemote" "$ROOT"/app/Sources/*.swift $HELPER_SOURCES
+  -o "$APP/Contents/MacOS/DeskRemote" "$ROOT"/app/Sources/*.swift $HELPER_SOURCES
 
 echo "==> Agent bundle"
 (cd "$ROOT/agent" && npm run build:js >/dev/null)
@@ -78,8 +78,8 @@ codesign --force --sign - --identifier dev.macremote.app "$APP"
 codesign --verify --deep --strict "$APP"
 
 echo "==> Zip"
-ZIP="$ROOT/app/build/MacRemote-$ARCH.zip"
+ZIP="$ROOT/app/build/DeskRemote-macos-$ARCH.zip"
 rm -f "$ZIP"
-(cd "$OUT" && ditto -c -k --sequesterRsrc --keepParent "Mac Remote.app" "$ZIP")
+(cd "$OUT" && ditto -c -k --sequesterRsrc --keepParent "Desk Remote.app" "$ZIP")
 du -h "$ZIP"
 echo "Built $APP"

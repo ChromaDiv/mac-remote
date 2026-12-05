@@ -77,8 +77,8 @@ function pairingLink(config: AgentConfig, host: string): string {
 
 function printPairing(url: string) {
   console.log("");
-  console.log(color.bold("Pair your iPhone"));
-  console.log("Open the Mac Remote app on your phone, tap “Scan QR”, and point it at this code:");
+  console.log(color.bold("Pair your phone"));
+  console.log("Open the Desk Remote app on your phone, tap “Scan QR”, and point it at this code:");
   qrcode.generate(url, { small: true }, (q) => console.log(q));
   console.log(color.dim("Or copy this link and use “Paste pairing link” in the app:"));
   console.log(url);
@@ -187,8 +187,10 @@ async function main() {
       return;
     }
     case "doctor": process.exitCode = await doctor(); return;
-    case "install-service": return installService();
-    case "uninstall-service": return uninstallService();
+    case "install-service":
+    case "uninstall-service":
+      if (process.platform !== "darwin") { log.error("The background service is macOS only. On Windows, the Desk Remote tray app starts the agent."); process.exitCode = 1; return; }
+      return cmd === "install-service" ? installService() : uninstallService();
     case "config": console.log(CONFIG_PATH); return;
     default:
       console.log("Usage: mac-remote-agent [start|pair|doctor|install-service|uninstall-service|config] [--mock] [--web-url URL] [--allow-origin ORIGIN] [--port N] [--host NAME] [--relay URL|off] [--no-lan] [--lan-host NAME] [--rotate-token]");

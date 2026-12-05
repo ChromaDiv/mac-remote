@@ -5,8 +5,20 @@
 
 export const PROTOCOL_VERSION = 1;
 
-export type Mod = "cmd" | "opt" | "ctrl" | "shift";
+/**
+ * Modifiers. On a Mac: Command, Option, Control, Shift. On Windows the agent maps `cmd` to Ctrl
+ * (the primary shortcut key there), `opt` to Alt, `ctrl` to Ctrl, and `win` to the Windows key.
+ */
+export type Mod = "cmd" | "opt" | "ctrl" | "shift" | "win";
+/** The modifier keys shown on a Mac. */
 export const MODS: readonly Mod[] = ["cmd", "opt", "ctrl", "shift"] as const;
+/** The modifier keys shown for a Windows PC. */
+export const WIN_MODS: readonly Mod[] = ["ctrl", "opt", "win", "shift"] as const;
+/** Every modifier the protocol accepts. */
+export const ALL_MODS: readonly Mod[] = ["cmd", "opt", "ctrl", "shift", "win"] as const;
+
+/** The computer's operating system, sent in the welcome message. */
+export type DesktopOs = "mac" | "windows";
 
 export type MouseButton = "left" | "right" | "middle";
 /** `drag` = press without counting toward a double-click (double-tap-and-hold, three-finger drag). */
@@ -70,7 +82,8 @@ export interface AppInfo {
 export interface InstalledApp { name: string; bundleId: string; path: string; icon?: string }
 
 export interface TrackInfo {
-  source: "Music" | "Spotify";
+  /** The player: "Music", "Spotify", or on Windows the app that owns the media session. */
+  source: string;
   name: string;
   artist: string;
   album: string;
@@ -92,6 +105,7 @@ export interface Screenshot { jpeg: string /* base64 */; width: number; height: 
 
 export interface AgentStatus {
   version: string;
+  os?: DesktopOs;
   host: string;
   accessibility: boolean;
   screenRecording: boolean;
@@ -140,7 +154,7 @@ export const REQUEST_METHODS: readonly RequestMethod[] = [
 
 // ---------------------------------------------------------------- agent -> client
 
-export interface WelcomeMsg { t: "welcome"; v: number; host: string; version: string }
+export interface WelcomeMsg { t: "welcome"; v: number; host: string; version: string; os?: DesktopOs }
 export interface PongMsg { t: "pong"; id: number; ts: number }
 export interface ResponseMsg { t: "res"; id: number; ok: boolean; data?: unknown; err?: string }
 export interface ErrorMsg { t: "error"; code: "auth" | "rate" | "proto" | "helper"; msg: string }

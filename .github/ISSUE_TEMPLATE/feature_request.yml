@@ -1,0 +1,24 @@
+name: 💡 Feature request
+description: Suggest an idea for Desk Remote
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: Describe what you're trying to do, and what gets in the way today.
+      placeholder: "I'd like to control the volume of a single app…"
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: How could it work?
+      description: Your idea for how it could look or behave. Sketches and screenshots welcome.
+  - type: checkboxes
+    id: platforms
+    attributes:
+      label: Which computers is this for?
+      options:
+        - label: Mac
+        - label: Windows

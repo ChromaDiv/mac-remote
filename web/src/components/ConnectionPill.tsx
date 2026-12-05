@@ -42,7 +42,7 @@ export function ConnectionPill() {
         {label}
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Connection">
-        <div className="mb-4 space-y-2 rounded-[22px] bg-surface-2/70 p-4 text-[14px] shadow-[inset_0_0_0_0.5px_var(--hairline)]">
+        <div className="mb-4 space-y-2 rounded-[22px] bg-surface-2/70 p-4 text-[15px] shadow-[inset_0_0_0_0.5px_var(--hairline)]">
           <div className="flex justify-between"><span className="text-fg-2">Status</span><span>{label}</span></div>
           <div className="flex justify-between gap-4"><span className="text-fg-2">Mac</span><span className="truncate">{s.host ?? (pairing?.host || pairing?.lan) ?? "—"}</span></div>
           <div className="flex justify-between gap-4"><span className="text-fg-2">Path</span><span className="truncate">{s.status === "open" ? s.via ?? "—" : "—"}</span></div>

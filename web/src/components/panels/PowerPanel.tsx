@@ -37,16 +37,16 @@ export function PowerPanel() {
             className={cx("flex min-h-28 flex-col items-center justify-center gap-2 rounded-[28px] bg-surface", x.danger && "text-danger")}
           >
             <Icon name={x.icon} size={30} />
-            <span className="text-[15px] font-semibold">{x.label}</span>
+            <span className="text-[16px] font-semibold">{x.label}</span>
           </Pressable>
         ))}
       </div>
-      <p className="mt-4 px-1 text-[12px] text-fg-2">Restart and shut down ask macOS through System Events; the first time, macOS asks you to allow the agent to control it.</p>
+      <p className="mt-4 px-1 text-[13px] text-fg-2">Restart and shut down ask macOS through System Events; the first time, macOS asks you to allow the agent to control it.</p>
 
       <Sheet open={!!pending} onClose={() => setPending(null)} title={pending?.label}>
         {pending && (
           <>
-            <p className="mb-4 text-center text-[15px] text-fg-2">{pending.confirm}</p>
+            <p className="mb-4 text-center text-[16px] text-fg-2">{pending.confirm}</p>
             <div className="space-y-2">
               <button
                 type="button"

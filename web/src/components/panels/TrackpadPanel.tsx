@@ -21,7 +21,7 @@ export function TrackpadPanel() {
   const left = settings.leftHanded;
 
   return (
-    <div className="panel-in flex h-full flex-col gap-2.5 px-3 pt-1 pb-[calc(var(--tabbar-space)+2px)] landscape:flex-row">
+    <div className="panel-in flex h-full flex-col gap-2.5 px-3 pt-1 pb-[calc(var(--tabbar-space)+12px)] landscape:flex-row">
       <div className={cx("flex min-h-0 flex-1 gap-2.5", left && "flex-row-reverse")}>
         {air ? <AirSurface /> : <Surface />}
         {settings.showScrollStrip && <ScrollStrip />}
@@ -35,10 +35,10 @@ export function TrackpadPanel() {
             onClick={() => setAir((a) => !a)}
             className={cx("pressable control flex h-11 shrink-0 items-center gap-1.5 rounded-[14px] px-3.5 text-[13px] font-semibold", air ? "bg-accent text-white" : "bg-surface")}
           >
-            <Icon name="air" size={18} /> Air
+            <Icon name="air" size={20} /> Air
           </button>
         </div>
-        {settings.keepAwake && wake === "error" && <p className="px-1 text-[11px] text-fg-2">Keep-awake isn’t available in this iOS version.</p>}
+        {settings.keepAwake && wake === "error" && <p className="px-1 text-[12px] text-fg-2">Keep-awake isn’t available in this iOS version.</p>}
       </div>
     </div>
   );
@@ -176,8 +176,8 @@ function Surface() {
           <div className="grid w-full max-w-[300px] grid-cols-2 gap-2">
             {GESTURES.map(([g, a]) => (
               <div key={g} className="rounded-[14px] bg-surface-2/60 px-3 py-2 text-left shadow-[inset_0_0_0_0.5px_var(--hairline)]">
-                <div className="text-[12px] font-semibold text-fg">{a}</div>
-                <div className="text-[11px] text-fg-2">{g}</div>
+                <div className="text-[13px] font-semibold text-fg">{a}</div>
+                <div className="text-[12px] text-fg-2">{g}</div>
               </div>
             ))}
           </div>
@@ -207,9 +207,9 @@ function ScrollStrip() {
       onPointerUp={(e) => { if (e.pointerId === st.current.id) { st.current.id = -1; sender.scrollEnd(e.timeStamp); } }}
       onPointerCancel={() => { st.current.id = -1; }}
     >
-      <Icon name="up" size={18} />
+      <Icon name="up" size={20} />
       <div className="flex flex-col gap-[7px]">{[0, 1, 2, 3, 4, 5, 6].map((i) => <span key={i} className="h-[3px] w-4 rounded-full bg-fg-2/25" />)}</div>
-      <Icon name="down" size={18} />
+      <Icon name="down" size={20} />
     </div>
   );
 }
@@ -328,7 +328,7 @@ function AirSurface() {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 card rounded-[30px] p-6 text-center">
         <Icon name="air" size={36} />
-        <p className="text-[15px] text-fg-2">Air mouse uses your iPhone’s gyroscope to move the pointer.</p>
+        <p className="text-[16px] text-fg-2">Air mouse uses your iPhone’s gyroscope to move the pointer.</p>
         <button type="button" className="pressable control min-h-[52px] rounded-[18px] bg-accent px-6 font-semibold text-white" onClick={request}>Enable motion access</button>
       </div>
     );
@@ -355,9 +355,9 @@ function AirSurface() {
       onPointerCancel={() => { activeRef.current = false; setActive(false); }}
     >
       <Icon name="air" size={40} />
-      <p className="text-[16px] font-semibold">{active ? "Aiming…" : "Hold to aim · tap to click"}</p>
+      <p className="text-[17px] font-semibold">{active ? "Aiming…" : "Hold to aim · tap to click"}</p>
       <p className="max-w-[16rem] text-[13px] opacity-80">Point the top of your phone at the screen. The pointer only moves while you hold.</p>
-      {!getTransport()?.isOpen && <p className="text-[12px] opacity-70">Not connected</p>}
+      {!getTransport()?.isOpen && <p className="text-[13px] opacity-70">Not connected</p>}
     </div>
   );
 }
@@ -365,8 +365,8 @@ function AirSurface() {
 function Notice({ title, text }: { title: string; text: string }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-2 card rounded-[30px] p-6 text-center">
-      <p className="text-[16px] font-semibold">{title}</p>
-      <p className="text-[14px] text-fg-2">{text}</p>
+      <p className="text-[17px] font-semibold">{title}</p>
+      <p className="text-[15px] text-fg-2">{text}</p>
     </div>
   );
 }

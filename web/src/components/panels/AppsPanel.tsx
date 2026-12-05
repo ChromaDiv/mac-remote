@@ -67,21 +67,21 @@ export function AppsPanel() {
     <PanelScroll>
       <Section
         title="Favourites"
-        right={<button type="button" className="control text-[14px] font-semibold text-accent" onClick={() => setPicker(true)}>Edit</button>}
+        right={<button type="button" className="control text-[15px] font-semibold text-accent" onClick={() => setPicker(true)}>Edit</button>}
       >
         <div className="grid grid-cols-4 gap-3">
           {favApps.map((a) => (
             <Pressable key={a.bundleId} onPress={() => act(() => request("launch", { bundleId: a.bundleId }), `Opening ${a.name}`)} className="flex flex-col items-center gap-1 rounded-[20px] py-2">
               <AppIcon bundleId={a.bundleId} icon={a.icon} />
-              <span className="line-clamp-1 w-full text-center text-[11px]">{a.name}</span>
+              <span className="line-clamp-1 w-full text-center text-[12px]">{a.name}</span>
             </Pressable>
           ))}
         </div>
       </Section>
 
-      <Section title="Running" right={<span className="text-[12px] text-fg-2">Long-press for options</span>}>
+      <Section title="Running" right={<span className="text-[13px] text-fg-2">Long-press for options</span>}>
         {!apps ? (
-          <p className="px-1 text-[14px] text-fg-2">{connected ? "Loading…" : "Not connected"}</p>
+          <p className="px-1 text-[15px] text-fg-2">{connected ? "Loading…" : "Not connected"}</p>
         ) : (
           <div className="grid grid-cols-4 gap-3">
             {apps.map((a) => (
@@ -92,7 +92,7 @@ export function AppsPanel() {
                 className={cx("relative flex flex-col items-center gap-1 rounded-[20px] py-2", a.active && "bg-accent/12", a.hidden && "opacity-50")}
               >
                 <AppIcon bundleId={a.bundleId} />
-                <span className="line-clamp-1 w-full text-center text-[11px]">{a.name}</span>
+                <span className="line-clamp-1 w-full text-center text-[12px]">{a.name}</span>
                 {a.active && <span className="absolute bottom-0.5 h-1 w-1 rounded-full bg-accent" />}
               </Pressable>
             ))}
@@ -123,8 +123,8 @@ export function AppsPanel() {
                 onClick={() => settingsStore.set({ favoriteApps: on ? favorites.filter((f) => f !== a.bundleId) : [...favorites, a.bundleId] })}
               >
                 <AppIcon bundleId={a.bundleId} icon={a.icon} size={34} />
-                <span className="flex-1 truncate text-[15px]">{a.name}</span>
-                {on && <Icon name="check" size={20} className="text-accent" />}
+                <span className="flex-1 truncate text-[16px]">{a.name}</span>
+                {on && <Icon name="check" size={22} className="text-accent" />}
               </button>
             );
           })}
@@ -136,8 +136,8 @@ export function AppsPanel() {
 
 function SheetButton({ icon, label, onClick, danger }: { icon: Parameters<typeof Icon>[0]["name"]; label: string; onClick: () => void; danger?: boolean }) {
   return (
-    <button type="button" onClick={onClick} className={cx("pressable control flex min-h-12 w-full items-center gap-3 rounded-[20px] bg-surface-2 px-4 text-[16px] font-semibold", danger && "text-danger")}>
-      <Icon name={icon} size={20} /> {label}
+    <button type="button" onClick={onClick} className={cx("pressable control flex min-h-12 w-full items-center gap-3 rounded-[20px] bg-surface-2 px-4 text-[17px] font-semibold", danger && "text-danger")}>
+      <Icon name={icon} size={22} /> {label}
     </button>
   );
 }

@@ -115,7 +115,7 @@ export function App() {
   }, [loaded, pairing]);
 
   if (!loaded) return <div className="h-full bg-bg" />;
-  if (!pairing && !autoTried) return <div className="flex h-full items-center justify-center bg-bg text-[15px] text-fg-2">Finding your Mac…</div>;
+  if (!pairing && !autoTried) return <div className="flex h-full items-center justify-center bg-bg text-[16px] text-fg-2">Finding your Mac…</div>;
   if (!pairing) return <Pairing />;
   return <Shell />;
 }
@@ -130,8 +130,8 @@ function Shell() {
   return (
     <div className={`relative flex h-full flex-col ${wallpaper !== "none" ? `bg-bg wall-${wallpaper}` : "app-bg"}`}>
       <header className="safe-top safe-x control z-20 shrink-0">
-        <div className="flex h-[54px] items-center justify-between gap-3 pl-5 pr-4 landscape:h-11">
-          <h1 key={active} className="fade-in truncate text-[28px] font-bold leading-none tracking-[-0.02em] landscape:text-[20px]">{PANEL_META[active].label}</h1>
+        <div className="flex h-[58px] items-end justify-between gap-3 pb-1.5 pl-5 pr-4 landscape:h-11 landscape:items-center landscape:pb-0">
+          <h1 className="truncate text-[34px] font-bold leading-none tracking-[-0.025em] landscape:text-[22px]">{PANEL_META[active].label}</h1>
           <ConnectionPill />
         </div>
       </header>

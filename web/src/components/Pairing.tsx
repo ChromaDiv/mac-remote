@@ -40,18 +40,18 @@ export function Pairing() {
             </div>
           </div>
           <h1 className="text-[34px] font-bold leading-tight tracking-[-0.025em]">Mac Remote</h1>
-          <p className="mx-auto mt-2 max-w-[300px] text-[16px] leading-snug text-fg-2">Your iPhone becomes a trackpad, keyboard and remote for your Mac.</p>
+          <p className="mx-auto mt-2 max-w-[300px] text-[17px] leading-snug text-fg-2">Your iPhone becomes a trackpad, keyboard and remote for your Mac.</p>
         </div>
 
         {isMac ? <MacInstall /> : (
-          <ol className="card mb-6 space-y-3.5 rounded-[24px] p-4 text-[14px] leading-snug text-fg-2">
+          <ol className="card mb-6 space-y-3.5 rounded-[24px] p-4 text-[15px] leading-snug text-fg-2">
             {[
               <>On your Mac, install <b className="text-fg">Mac Remote</b>. Open this page on the Mac for the one-line installer.</>,
               ...(!standalone ? [<>In Safari, tap <b className="text-fg">Share → Add to Home Screen</b>, then open Mac Remote from your Home Screen.</>] : []),
               <>Tap <b className="text-fg">Scan QR code</b> and scan the code shown on your Mac.</>,
             ].map((step, i) => (
               <li key={i} className="flex gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[12px] font-bold text-accent">{i + 1}</span>
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[13px] font-bold text-accent">{i + 1}</span>
                 <span className="pt-0.5">{step}</span>
               </li>
             ))}
@@ -90,7 +90,7 @@ export function Pairing() {
           </form>
         )}
 
-        {error && <p className="mt-4 text-center text-[14px] text-danger">{error}</p>}
+        {error && <p className="mt-4 text-center text-[15px] text-danger">{error}</p>}
       </div>
     </div>
   );
@@ -104,9 +104,9 @@ function MacInstall() {
     try { await navigator.clipboard.writeText(INSTALL_COMMAND); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* select manually */ }
   };
   return (
-    <div className="card mb-6 space-y-3 rounded-[24px] p-4 text-[14px] text-fg-2">
+    <div className="card mb-6 space-y-3 rounded-[24px] p-4 text-[15px] text-fg-2">
       <p><b className="text-fg">Install on this Mac:</b> open Terminal (⌘ Space, type “Terminal”), paste this and press Return.</p>
-      <code className="block select-all break-all rounded-[14px] bg-bg p-3 font-mono text-[12px] text-fg shadow-[inset_0_0_0_0.5px_var(--hairline)]">{INSTALL_COMMAND}</code>
+      <code className="block select-all break-all rounded-[14px] bg-bg p-3 font-mono text-[13px] text-fg shadow-[inset_0_0_0_0.5px_var(--hairline)]">{INSTALL_COMMAND}</code>
       <button type="button" onClick={copy} className="pressable control min-h-12 w-full rounded-[16px] bg-accent font-semibold text-white">{copied ? "Copied ✓" : "Copy command"}</button>
       <p>Mac Remote appears in the menu bar and shows QR codes for your iPhone. Free and <a className="text-accent underline" href="https://github.com/ChromaDiv/mac-remote">open source</a>.</p>
     </div>
@@ -118,7 +118,7 @@ function BigButton({ icon, label, onClick, primary }: { icon: Parameters<typeof 
     <button
       type="button"
       onClick={onClick}
-      className={cx("pressable control flex min-h-[58px] w-full items-center gap-3 rounded-[20px] px-5 text-[16px] font-semibold active:scale-[0.97]", primary ? "bg-accent text-white" : "bg-surface")}
+      className={cx("pressable control flex min-h-[58px] w-full items-center gap-3 rounded-[20px] px-5 text-[17px] font-semibold active:scale-[0.97]", primary ? "bg-accent text-white" : "bg-surface")}
     >
       <Icon name={icon} size={22} />
       {label}
@@ -177,7 +177,7 @@ function Scanner({ onResult, onCancel }: { onResult: (p: { host: string; token: 
         <video ref={video} className="h-full w-full object-cover" playsInline muted />
         <div className="pointer-events-none absolute inset-10 rounded-3xl border-2 border-white/80" />
       </div>
-      {err && <p className="text-center text-[14px] text-danger">{err}</p>}
+      {err && <p className="text-center text-[15px] text-danger">{err}</p>}
       <button type="button" className="pressable control min-h-[52px] w-full rounded-[18px] bg-surface font-semibold" onClick={onCancel}>Cancel</button>
     </div>
   );

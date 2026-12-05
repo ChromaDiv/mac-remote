@@ -45,14 +45,14 @@ export function MediaPanel() {
             <div className="truncate text-[17px] font-semibold tracking-tight">{title}</div>
             <div className="truncate text-[13px] text-fg-2">{subtitle}</div>
           </div>
-          <span className="shrink-0 self-start rounded-full bg-surface/70 px-2.5 py-1 text-[11px] font-semibold text-fg-2 shadow-[inset_0_0_0_0.5px_var(--hairline)] backdrop-blur">{preset.label}</span>
+          <span className="shrink-0 self-start rounded-full bg-surface/70 px-2.5 py-1 text-[12px] font-semibold text-fg-2 shadow-[inset_0_0_0_0.5px_var(--hairline)] backdrop-blur">{preset.label}</span>
         </div>
         {track?.duration ? (
           <div className="relative mt-4">
             <div className="h-[5px] overflow-hidden rounded-full bg-fg-2/20">
               <div className="h-full rounded-full bg-accent transition-[width] duration-700" style={{ width: `${Math.min(100, ((track.position ?? 0) / track.duration) * 100)}%` }} />
             </div>
-            <div className="mt-1.5 flex justify-between text-[11px] font-medium tabular-nums text-fg-2">
+            <div className="mt-1.5 flex justify-between text-[12px] font-medium tabular-nums text-fg-2">
               <span>{fmt(track.position)}</span><span>{fmt(track.duration)}</span>
             </div>
           </div>
@@ -60,7 +60,7 @@ export function MediaPanel() {
       </div>
 
       {preset.needsFocus && np?.app && (
-        <p className="-mt-2 mb-3 px-1 text-[12px] text-fg-2">Keys go to the frontmost app ({np.app.name}). Click the video once if it doesn’t respond.</p>
+        <p className="-mt-2 mb-3 px-1 text-[13px] text-fg-2">Keys go to the frontmost app ({np.app.name}). Click the video once if it doesn’t respond.</p>
       )}
 
       <div className="mb-7 flex items-center justify-between gap-1 px-0.5">
@@ -93,7 +93,7 @@ export function MediaPanel() {
                 onChange={(v) => { setDragging(true); setVol(v); sendVolume(v); }}
                 onCommit={(v) => { getTransport()?.sendJson({ t: "volume", v }); setDragging(false); setTimeout(refresh, 300); }}
               />
-              <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[15px] font-semibold tabular-nums text-fg mix-blend-normal">{vol}</span>
+              <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[16px] font-semibold tabular-nums text-fg mix-blend-normal">{vol}</span>
             </div>
           </div>
         ) : (
@@ -112,9 +112,9 @@ export function MediaPanel() {
 
       <Section title="Display">
         <div className="flex gap-2">
-          <Key wide repeat onPress={() => media("brightdown")}><Icon name="sunDim" size={18} /> Dimmer</Key>
-          <Key wide repeat onPress={() => media("brightup")}><Icon name="sun" size={18} /> Brighter</Key>
-          <Key wide onPress={() => act(preset.fullscreen ?? { type: "key", ch: "f", mods: ["cmd", "ctrl"] })}><Icon name="fullscreen" size={18} /> Full</Key>
+          <Key wide repeat onPress={() => media("brightdown")}><Icon name="sunDim" size={20} /> Dimmer</Key>
+          <Key wide repeat onPress={() => media("brightup")}><Icon name="sun" size={20} /> Brighter</Key>
+          <Key wide onPress={() => act(preset.fullscreen ?? { type: "key", ch: "f", mods: ["cmd", "ctrl"] })}><Icon name="fullscreen" size={20} /> Full</Key>
         </div>
       </Section>
 
@@ -131,7 +131,7 @@ export function MediaPanel() {
             </button>
           ))}
         </div>
-        <p className="mt-2 px-1 text-[12px] text-fg-2">Auto picks controls from the frontmost app and browser tab (YouTube, Netflix, Disney+, Prime Video), or a playing Music/Spotify.</p>
+        <p className="mt-2 px-1 text-[13px] text-fg-2">Auto picks controls from the frontmost app and browser tab (YouTube, Netflix, Disney+, Prime Video), or a playing Music/Spotify.</p>
       </Section>
     </PanelScroll>
   );

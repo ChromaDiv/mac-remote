@@ -27,6 +27,9 @@
   --pad-line: rgba(15, 20, 40, 0.05);
   --bar: rgba(248, 249, 252, 0.86);
   --glass-edge: rgba(255, 255, 255, 0.75);
+  --tabbar-bg: rgba(249, 249, 249, 0.94);
+  --tabbar-line: rgba(0, 0, 0, 0.3);
+  --tab-inactive: #8e8e93;
   --danger: #ff3b30;
   --ok: #34c759;
   --warn: #ff9f0a;
@@ -54,6 +57,9 @@
   --pad-line: rgba(255, 255, 255, 0.035);
   --bar: rgba(16, 17, 21, 0.86);
   --glass-edge: rgba(255, 255, 255, 0.1);
+  --tabbar-bg: rgba(22, 22, 24, 0.94);
+  --tabbar-line: rgba(255, 255, 255, 0.16);
+  --tab-inactive: #8e8e93;
   --danger: #ff453a;
   --ok: #30d158;
   --glow-strength: 22%;
@@ -139,8 +145,19 @@ textarea,
  * Home Screen app is filled to the bottom of the screen. Content scrolls under it but never hides behind it.
  */
 :root {
-  --tabbar-h: 54px;
-  --tabbar-space: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  --tabbar-h: 50px;
+  /* Not the full home-indicator inset: the indicator only needs the bottom ~20 pt, so the bar sits
+     close to it instead of leaving an empty strip (0 on devices without one). */
+  --tabbar-bottom: max(calc(env(safe-area-inset-bottom) - 14px), 0px);
+  --tabbar-space: calc(var(--tabbar-h) + var(--tabbar-bottom));
+}
+
+/* The iOS tab bar: system chrome material with a hairline separator. */
+.tabbar {
+  background: var(--tabbar-bg);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: inset 0 0.5px 0 var(--tabbar-line);
 }
 
 /* Liquid glass: blurred, saturated, with a bright rim and an inner highlight. */

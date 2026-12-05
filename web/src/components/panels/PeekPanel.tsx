@@ -61,18 +61,18 @@ export function PeekPanel() {
   };
 
   return (
-    <div className="panel-in flex h-full flex-col gap-3 px-3 pt-2 pb-[calc(var(--tabbar-space)+4px)]">
+    <div className="panel-in flex h-full flex-col gap-3 px-3 pt-2 pb-[calc(var(--tabbar-space)+12px)]">
       <div className="control no-touch relative min-h-0 flex-1 overflow-hidden rounded-[26px] bg-black shadow-[var(--shadow-lg)]" onPointerUp={tap}>
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img ref={img} src={src} alt="Mac screen" className="h-full w-full object-contain" draggable={false} />
         ) : (
-          <div className="flex h-full items-center justify-center p-6 text-center text-[14px] text-white/70">
+          <div className="flex h-full items-center justify-center p-6 text-center text-[15px] text-white/70">
             {error ?? (connected ? "Capturing…" : "Not connected")}
           </div>
         )}
         {marker && <span className="ripple" style={{ left: marker.x, top: marker.y }} />}
-        {error && src && <div className="absolute inset-x-0 bottom-0 bg-black/70 px-3 py-2 text-[12px] text-white">{error}</div>}
+        {error && src && <div className="absolute inset-x-0 bottom-0 bg-black/70 px-3 py-2 text-[13px] text-white">{error}</div>}
       </div>
       <div className="shrink-0 space-y-2">
         <div className="flex items-center gap-2">

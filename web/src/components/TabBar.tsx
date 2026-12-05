@@ -36,11 +36,9 @@ export function TabBar({ panels, active, onSelect }: { panels: PanelId[]; active
 
   return (
     <>
-      {/* Docked to the bottom edge; the glass continues under the home indicator. */}
-      <nav
-        className="glass safe-x control absolute inset-x-0 bottom-0 z-30 border-t border-line pb-[env(safe-area-inset-bottom)]"
-      >
-        <div className="mx-auto flex max-w-[560px] items-stretch px-1" style={{ height: "var(--tabbar-h)" }}>
+      {/* iOS tab bar: translucent material, hairline top edge, runs under the home indicator. */}
+      <nav className="tabbar safe-x control absolute inset-x-0 bottom-0 z-30 pb-[var(--tabbar-bottom)]">
+        <div className="mx-auto flex max-w-[560px] items-stretch" style={{ height: "var(--tabbar-h)" }}>
           {tabs.map((p) => (
             <TabButton key={p} icon={PANEL_META[p].icon} label={PANEL_META[p].label} active={p === active} onClick={() => select(p)} />
           ))}
@@ -66,7 +64,7 @@ export function TabBar({ panels, active, onSelect }: { panels: PanelId[]; active
                 p === active ? "bg-accent text-white" : "bg-surface",
               )}
             >
-              <Icon name={PANEL_META[p].icon} size={26} />
+              <Icon name={PANEL_META[p].icon} size={28} filled={p === active} />
               {PANEL_META[p].label}
             </button>
           ))}
@@ -77,26 +75,19 @@ export function TabBar({ panels, active, onSelect }: { panels: PanelId[]; active
 }
 
 function TabButton({ icon, label, active, onClick }: { icon: IconName; label: string; active: boolean; onClick: () => void }) {
+  // Like iOS: the selected tab shows the filled glyph in the tint color; the others are gray outlines.
   return (
     <button
       type="button"
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={cx(
-        "flex min-w-0 flex-1 flex-col items-center justify-center gap-[2px] pt-1 transition-colors duration-200",
-        active ? "text-accent" : "text-fg-2 active:opacity-60",
+        "flex min-w-0 flex-1 flex-col items-center justify-start gap-[3px] pt-[7px] transition-colors duration-150",
+        active ? "text-accent" : "text-[var(--tab-inactive)] active:opacity-50",
       )}
     >
-      {/* A small tinted capsule behind the active icon. */}
-      <span
-        className={cx(
-          "flex h-[30px] w-[54px] items-center justify-center rounded-full transition-all duration-300 ease-[cubic-bezier(0.2,1,0.3,1)]",
-          active ? "bg-accent/[0.14]" : "bg-transparent",
-        )}
-      >
-        <Icon name={icon} size={22} />
-      </span>
-      <span className="w-full truncate px-0.5 text-center text-[10px] font-semibold tracking-tight">{label}</span>
+      <Icon name={icon} size={26} filled={active} />
+      <span className="w-full truncate px-0.5 text-center text-[10px] font-medium leading-none tracking-[0.01em]">{label}</span>
     </button>
   );
 }

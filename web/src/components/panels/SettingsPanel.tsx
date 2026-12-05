@@ -71,19 +71,19 @@ export function SettingsPanel() {
         </Card>
       </Section>
 
-      <Section title="Tabs" right={<span className="text-[12px] text-fg-2">First 4 show in the tab bar</span>}>
+      <Section title="Tabs" right={<span className="text-[13px] text-fg-2">First 4 show in the tab bar</span>}>
         <Card>
           {panels.map((p, i) => {
             const hidden = s.hiddenPanels.includes(p);
             return (
               <div key={p} className="flex min-h-12 items-center gap-3 border-b border-line px-4 last:border-b-0">
-                <Icon name={PANEL_META[p].icon} size={20} className={hidden ? "text-fg-2" : "text-accent"} />
-                <span className={cx("flex-1 text-[15px]", hidden && "text-fg-2 line-through")}>{PANEL_META[p].label}</span>
-                <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => move(p, -1)} className="control flex h-10 w-10 items-center justify-center rounded-full disabled:opacity-25"><Icon name="up" size={18} /></button>
-                <button type="button" aria-label="Move down" disabled={i === panels.length - 1} onClick={() => move(p, 1)} className="control flex h-10 w-10 items-center justify-center rounded-full disabled:opacity-25"><Icon name="down" size={18} /></button>
+                <Icon name={PANEL_META[p].icon} size={22} className={hidden ? "text-fg-2" : "text-accent"} />
+                <span className={cx("flex-1 text-[16px]", hidden && "text-fg-2 line-through")}>{PANEL_META[p].label}</span>
+                <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => move(p, -1)} className="control flex h-10 w-10 items-center justify-center rounded-full disabled:opacity-25"><Icon name="up" size={20} /></button>
+                <button type="button" aria-label="Move down" disabled={i === panels.length - 1} onClick={() => move(p, 1)} className="control flex h-10 w-10 items-center justify-center rounded-full disabled:opacity-25"><Icon name="down" size={20} /></button>
                 {p !== "settings" && (
                   <button type="button" aria-label={hidden ? "Show" : "Hide"} onClick={() => set({ hiddenPanels: hidden ? s.hiddenPanels.filter((x) => x !== p) : [...s.hiddenPanels, p] })} className="control flex h-10 w-10 items-center justify-center rounded-full">
-                    <Icon name={hidden ? "eyeOff" : "eye"} size={18} />
+                    <Icon name={hidden ? "eyeOff" : "eye"} size={20} />
                   </button>
                 )}
               </div>
@@ -107,7 +107,7 @@ export function SettingsPanel() {
         </Card>
       </Section>
 
-      <button type="button" className="pressable control mb-4 min-h-12 w-full rounded-[20px] bg-surface text-[15px] font-semibold text-danger" onClick={() => { set({ ...DEFAULT_SETTINGS, snippets: s.snippets, shortcuts: s.shortcuts, favoriteApps: s.favoriteApps }); toast("Settings reset"); }}>
+      <button type="button" className="pressable control mb-4 min-h-12 w-full rounded-[20px] bg-surface text-[16px] font-semibold text-danger" onClick={() => { set({ ...DEFAULT_SETTINGS, snippets: s.snippets, shortcuts: s.shortcuts, favoriteApps: s.favoriteApps }); toast("Settings reset"); }}>
         Reset settings
       </button>
     </PanelScroll>

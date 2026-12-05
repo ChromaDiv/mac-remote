@@ -27,12 +27,12 @@ export function ModifierBar({ compact }: { compact?: boolean }) {
             onPress={() => toggleMod(m)}
             onLongPress={() => tapModAlone(m)}
             className={cx(
-              "relative flex h-11 flex-1 items-center justify-center gap-1 rounded-[14px] text-[15px] font-semibold",
+              "relative flex h-11 flex-1 items-center justify-center gap-1 rounded-[14px] text-[16px] font-semibold",
               isLocked ? "bg-accent text-white" : isArmed ? "bg-accent/15 text-accent shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-surface",
             )}
           >
             <span className="text-[17px]">{MOD_SYMBOL[m]}</span>
-            {!compact && <span className="text-[12px]">{MOD_NAME[m]}</span>}
+            {!compact && <span className="text-[13px]">{MOD_NAME[m]}</span>}
             {isLocked && <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-white" />}
           </Pressable>
         );
@@ -79,7 +79,7 @@ function LiveInput() {
           spellCheck
           enterKeyHint="send"
           aria-label="Type on your Mac"
-          className="block w-full resize-none bg-transparent px-4 py-3 text-[16px] outline-none"
+          className="block w-full resize-none bg-transparent px-4 py-3 text-[17px] outline-none"
           onFocus={() => { setFocused(true); requestAnimationFrame(() => { const el = ref.current; if (el) el.setSelectionRange(el.value.length, el.value.length); }); }}
           onBlur={() => setFocused(false)}
           onCompositionStart={() => { composing.current = true; }}
@@ -98,12 +98,12 @@ function LiveInput() {
           }}
         />
         {!focused && (
-          <button type="button" className="control absolute inset-0 flex items-center justify-center gap-2 rounded-[20px] text-[15px] font-medium text-fg-2" onClick={() => ref.current?.focus()}>
-            <Icon name="keyboard" size={20} /> Tap to type on your Mac
+          <button type="button" className="control absolute inset-0 flex items-center justify-center gap-2 rounded-[20px] text-[16px] font-medium text-fg-2" onClick={() => ref.current?.focus()}>
+            <Icon name="keyboard" size={22} /> Tap to type on your Mac
           </button>
         )}
       </div>
-      <p className="mt-1.5 px-1 text-[12px] text-fg-2">Any language, autocorrect and dictation work. Arm a modifier, then type a letter to send a shortcut.</p>
+      <p className="mt-1.5 px-1 text-[13px] text-fg-2">Any language, autocorrect and dictation work. Arm a modifier, then type a letter to send a shortcut.</p>
     </div>
   );
 }
@@ -134,11 +134,11 @@ export function KeyboardPanel() {
           </div>
           <div className="grid w-[9.5rem] grid-cols-3 grid-rows-2 gap-2">
             <span />
-            <Key repeat onPress={() => sendKey({ k: "up" })} label="Up"><Icon name="up" size={18} /></Key>
+            <Key repeat onPress={() => sendKey({ k: "up" })} label="Up"><Icon name="up" size={20} /></Key>
             <span />
-            <Key repeat onPress={() => sendKey({ k: "left" })} label="Left"><Icon name="left" size={18} /></Key>
-            <Key repeat onPress={() => sendKey({ k: "down" })} label="Down"><Icon name="down" size={18} /></Key>
-            <Key repeat onPress={() => sendKey({ k: "right" })} label="Right"><Icon name="right" size={18} /></Key>
+            <Key repeat onPress={() => sendKey({ k: "left" })} label="Left"><Icon name="left" size={20} /></Key>
+            <Key repeat onPress={() => sendKey({ k: "down" })} label="Down"><Icon name="down" size={20} /></Key>
+            <Key repeat onPress={() => sendKey({ k: "right" })} label="Right"><Icon name="right" size={20} /></Key>
           </div>
         </div>
       </Section>
@@ -153,7 +153,7 @@ export function KeyboardPanel() {
 
       <Section
         title="My shortcuts"
-        right={<button type="button" className="control text-[14px] font-semibold text-accent" onClick={() => setEditing({ id: uid(), label: "", ch: "", mods: ["cmd"] })}>Add</button>}
+        right={<button type="button" className="control text-[15px] font-semibold text-accent" onClick={() => setEditing({ id: uid(), label: "", ch: "", mods: ["cmd"] })}>Add</button>}
       >
         {shortcuts.length === 0 ? (
           <p className="px-1 text-[13px] text-fg-2">Add buttons for any key combination. Long-press one to edit it.</p>
@@ -182,8 +182,8 @@ export function KeyboardPanel() {
 export function ShortcutButton({ label, combo, onPress, onLongPress }: { label: string; combo: string; onPress: () => void; onLongPress?: () => void }) {
   return (
     <Pressable onPress={onPress} onLongPress={onLongPress} className="flex min-h-16 flex-col items-center justify-center rounded-[18px] bg-surface px-1">
-      <span className="text-[16px] font-semibold tracking-wide">{combo}</span>
-      <span className="mt-0.5 line-clamp-1 text-[11px] text-fg-2">{label}</span>
+      <span className="text-[17px] font-semibold tracking-wide">{combo}</span>
+      <span className="mt-0.5 line-clamp-1 text-[12px] text-fg-2">{label}</span>
     </Pressable>
   );
 }
@@ -214,7 +214,7 @@ function ShortcutEditor({ value, onClose }: { value: CustomShortcut | null; onCl
               key={m}
               type="button"
               onClick={() => setDraft({ ...draft, mods: draft.mods.includes(m) ? draft.mods.filter((x) => x !== m) : [...draft.mods, m] })}
-              className={cx("control h-11 flex-1 rounded-[14px] text-[15px] font-semibold", draft.mods.includes(m) ? "bg-accent text-white" : "bg-surface-2")}
+              className={cx("control h-11 flex-1 rounded-[14px] text-[16px] font-semibold", draft.mods.includes(m) ? "bg-accent text-white" : "bg-surface-2")}
             >
               {MOD_SYMBOL[m]} {MOD_NAME[m]}
             </button>

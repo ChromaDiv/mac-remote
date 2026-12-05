@@ -119,7 +119,7 @@ export function ClipboardPanel() {
         <Card className="p-3">
           <textarea className="block min-h-24 w-full resize-none bg-transparent outline-none" placeholder="Or type / paste text here…" value={text} onChange={(e) => setText(e.target.value)} />
           <div className="flex justify-end">
-            <button type="button" className="control rounded-full bg-accent px-4 py-2 text-[14px] font-semibold text-white disabled:opacity-40" disabled={!text} onClick={() => sendText(text)}>
+            <button type="button" className="control rounded-full bg-accent px-4 py-2 text-[15px] font-semibold text-white disabled:opacity-40" disabled={!text} onClick={() => sendText(text)}>
               Copy to Mac
             </button>
           </div>
@@ -137,8 +137,8 @@ export function ClipboardPanel() {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={`data:image/png;base64,${mac.imagePng}`} alt="Mac clipboard" className="mb-2 max-h-64 w-full rounded-[14px] object-contain" />
             ) : null}
-            {mac.text ? <p className="mb-2 max-h-48 overflow-auto whitespace-pre-wrap break-words text-[14px]">{mac.text}</p> : null}
-            {!mac.text && !mac.imagePng && <p className="mb-2 text-[14px] text-fg-2">The Mac clipboard is empty.</p>}
+            {mac.text ? <p className="mb-2 max-h-48 overflow-auto whitespace-pre-wrap break-words text-[15px]">{mac.text}</p> : null}
+            {!mac.text && !mac.imagePng && <p className="mb-2 text-[15px] text-fg-2">The Mac clipboard is empty.</p>}
             {(mac.text || mac.imagePng) && (
               <button type="button" className="pressable control min-h-11 w-full rounded-[14px] bg-accent font-semibold text-white" onClick={copyPreview}>
                 Copy {mac.imagePng ? "image" : "text"} to iPhone

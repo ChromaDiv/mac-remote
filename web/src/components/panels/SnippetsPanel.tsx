@@ -21,17 +21,17 @@ export function SnippetsPanel() {
       <div className="space-y-2">
         {snippets.map((s) => (
           <Pressable key={s.id} onPress={() => send(s)} onLongPress={() => setEdit(s)} className="flex min-h-16 w-full items-center gap-3 rounded-[20px] bg-surface px-4 text-left">
-            <Icon name="snippets" size={20} className="shrink-0 text-accent" />
+            <Icon name="snippets" size={22} className="shrink-0 text-accent" />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[15px] font-semibold">{s.name}</div>
+              <div className="truncate text-[16px] font-semibold">{s.name}</div>
               <div className="truncate text-[13px] text-fg-2">{s.text}{s.pressReturn ? " ↩" : ""}</div>
             </div>
           </Pressable>
         ))}
-        <button type="button" className="pressable control flex min-h-14 w-full items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-line text-[15px] font-semibold text-accent" onClick={() => setEdit({ id: uid(), name: "", text: "", pressReturn: false })}>
-          <Icon name="plus" size={18} /> New snippet
+        <button type="button" className="pressable control flex min-h-14 w-full items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-line text-[16px] font-semibold text-accent" onClick={() => setEdit({ id: uid(), name: "", text: "", pressReturn: false })}>
+          <Icon name="plus" size={20} /> New snippet
         </button>
-        <p className="px-1 pt-1 text-[12px] text-fg-2">Tap to type it on the Mac. Long-press to edit or delete.</p>
+        <p className="px-1 pt-1 text-[13px] text-fg-2">Tap to type it on the Mac. Long-press to edit or delete.</p>
       </div>
       <SnippetEditor value={edit} onClose={() => setEdit(null)} />
     </PanelScroll>

@@ -94,7 +94,7 @@ export function Key({ children, className, wide, accent, active, ...p }: Pressab
       {...p}
       active={active}
       className={cx(
-        "min-h-11 min-w-11 rounded-[14px] px-3 text-[15px] font-medium flex items-center justify-center gap-1",
+        "min-h-11 min-w-11 rounded-[14px] px-3 text-[17px] font-medium tracking-[-0.01em] flex items-center justify-center gap-1.5",
         active ? "bg-accent text-white" : accent ? "bg-accent text-white" : "bg-surface text-fg",
         wide && "flex-1",
         className,
@@ -110,7 +110,7 @@ export function Section({ title, children, right, className }: { title?: string;
     <section className={cx("mb-5", className)}>
       {(title || right) && (
         <div className="mb-2 flex items-center justify-between px-1">
-          {title && <h2 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-fg-2">{title}</h2>}
+          {title && <h2 className="text-[13px] font-normal uppercase tracking-[0.02em] text-fg-2">{title}</h2>}
           {right}
         </div>
       )}
@@ -127,8 +127,8 @@ export function Row({ label, hint, children }: { label: string; hint?: string; c
   return (
     <div className="flex min-h-[52px] items-center justify-between gap-3 border-b border-line px-4 py-2 last:border-b-0">
       <div className="min-w-0">
-        <div className="text-[15px]">{label}</div>
-        {hint && <div className="text-[12px] text-fg-2">{hint}</div>}
+        <div className="text-[17px] leading-tight tracking-[-0.01em]">{label}</div>
+        {hint && <div className="mt-0.5 text-[13px] leading-snug text-fg-2">{hint}</div>}
       </div>
       <div className="shrink-0">{children}</div>
     </div>
@@ -226,7 +226,7 @@ export function ToastHost() {
   if (!msg) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+56px)] z-[60] flex justify-center px-6">
-      <div className="fade-in glass-float rounded-full px-4 py-2.5 text-[14px] font-semibold">{msg}</div>
+      <div className="fade-in glass-float rounded-full px-4 py-2.5 text-[15px] font-semibold">{msg}</div>
     </div>
   );
 }

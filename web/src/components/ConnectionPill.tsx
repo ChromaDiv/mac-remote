@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { connStore, getTransport } from "@/lib/remote";
-import { pairingStore, savePairing } from "@/lib/pairing";
+import { isLocalMode, pairingFragment, pairingStore, savePairing, type Pairing } from "@/lib/pairing";
 import { Sheet, cx } from "./ui";
 import { Icon } from "./Icon";
 
@@ -44,10 +44,19 @@ export function ConnectionPill() {
       <Sheet open={open} onClose={() => setOpen(false)} title="Connection">
         <div className="mb-4 space-y-1 rounded-2xl bg-surface-2 p-4 text-[14px]">
           <div className="flex justify-between"><span className="text-fg-2">Status</span><span>{label}</span></div>
-          <div className="flex justify-between gap-4"><span className="text-fg-2">Mac</span><span className="truncate">{s.host ?? pairing?.host ?? "—"}</span></div>
+          <div className="flex justify-between gap-4"><span className="text-fg-2">Mac</span><span className="truncate">{s.host ?? (pairing?.host || pairing?.lan) ?? "—"}</span></div>
+          <div className="flex justify-between gap-4"><span className="text-fg-2">Path</span><span className="truncate">{s.status === "open" ? s.via ?? "—" : "—"}</span></div>
           <div className="flex justify-between"><span className="text-fg-2">Latency</span><span className="tabular-nums">{s.latencyMs != null ? `${s.latencyMs} ms` : "—"}</span></div>
           {s.lastError && s.status !== "open" && <div className="pt-1 text-[13px] text-danger">{s.lastError}</div>}
+          {s.status === "open" && s.via === "Local network" && (
+            <div className="pt-1 text-[13px] text-fg-2">Local mode isn&apos;t encrypted. Use it only on a Wi-Fi network you trust.</div>
+          )}
         </div>
+        {pairing && s.status !== "open" && canUseLocalMode(pairing) && (
+          <button type="button" className="control mb-3 min-h-12 w-full rounded-2xl bg-surface-2 font-semibold" onClick={() => openLocalMode(pairing)}>
+            Use local mode (same Wi-Fi)
+          </button>
+        )}
         <div className="flex gap-3">
           <button type="button" className="control min-h-12 flex-1 rounded-2xl bg-accent font-semibold text-white" onClick={() => { getTransport()?.reconnectNow(); if (s.status === "open") getTransport()?.resume(); setOpen(false); }}>
             Reconnect
@@ -61,9 +70,20 @@ export function ConnectionPill() {
   );
 }
 
+/** Local mode is the fallback when the Mac can't be reached directly: the app served by the Mac itself. */
+function canUseLocalMode(p: Pairing): boolean {
+  return !!p.lan && !isLocalMode(p);
+}
+
+function openLocalMode(p: Pairing): void {
+  // Opens in Safari: a page on another origin can't load inside this Home Screen app.
+  window.open(`http://${p.lan}/${pairingFragment(p)}`, "_blank", "noopener");
+}
+
 /** Non-blocking banner while disconnected. The UI stays fully interactive underneath. */
 export function ConnectionBanner() {
   const s = useStore(connStore);
+  const pairing = useStore(pairingStore, (p) => p.pairing);
   const show = s.status === "waiting" || s.status === "unauthorized" || (s.status === "connecting" && s.attempt > 0);
   const now = useNow(show);
   if (!show) return null;
@@ -75,13 +95,18 @@ export function ConnectionBanner() {
         <span className="truncate">
           {s.status === "unauthorized"
             ? "The Mac rejected this pairing. Re-pair from the agent's QR code."
-            : s.status === "waiting" ? `Mac unreachable — retrying in ${secs}s` : "Reconnecting…"}
+            : s.status === "waiting" ? `${s.lastError?.startsWith("Mac is offline") ? "Mac is offline" : "Mac unreachable"} — retrying in ${secs}s` : "Reconnecting…"}
         </span>
       </div>
       {s.status === "unauthorized" ? (
         <button type="button" className="shrink-0 rounded-full bg-accent px-3 py-1.5 font-semibold text-white" onClick={() => savePairing(null)}>Re-pair</button>
       ) : (
-        <button type="button" className="shrink-0 rounded-full bg-accent px-3 py-1.5 font-semibold text-white" onClick={() => getTransport()?.reconnectNow()}>Retry now</button>
+        <div className="flex shrink-0 gap-2">
+          {pairing && canUseLocalMode(pairing) && s.attempt >= 2 && (
+            <button type="button" className="rounded-full bg-surface-2 px-3 py-1.5 font-semibold" onClick={() => openLocalMode(pairing)}>Local mode</button>
+          )}
+          <button type="button" className="rounded-full bg-accent px-3 py-1.5 font-semibold text-white" onClick={() => getTransport()?.reconnectNow()}>Retry now</button>
+        </div>
       )}
     </div>
   );

@@ -7,3 +7,5 @@ agent/helper/build
 .vercel
 .DS_Store
 *.tsbuildinfo
+.wrangler
+.dev.vars

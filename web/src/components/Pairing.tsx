@@ -60,12 +60,16 @@ export function Pairing() {
             className="space-y-3"
             onSubmit={(e) => {
               e.preventDefault();
-              const p = parsePairing(`#pair&h=${encodeURIComponent(host.trim())}&t=${encodeURIComponent(token.trim())}`);
+              const params = new URLSearchParams({ t: token.trim() });
+              if (host.trim()) params.set("h", host.trim());
+              // This app's own server is also the relay for direct connections.
+              if (location.protocol === "https:") params.set("s", location.origin);
+              const p = parsePairing(`#pair&${params.toString()}`);
               if (p) savePairing(p);
-              else setError("Check the host (e.g. my-mac.tail1234.ts.net) and the token.");
+              else setError("Check the token (and the Tailscale name, if you use Tailscale).");
             }}
           >
-            <input className="w-full rounded-2xl bg-surface px-4 py-3.5 shadow-[var(--shadow)] outline-none" placeholder="my-mac.tailXXXX.ts.net" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={host} onChange={(e) => setHost(e.target.value)} />
+            <input className="w-full rounded-2xl bg-surface px-4 py-3.5 shadow-[var(--shadow)] outline-none" placeholder="Tailscale name (optional)" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={host} onChange={(e) => setHost(e.target.value)} />
             <input className="w-full rounded-2xl bg-surface px-4 py-3.5 font-mono shadow-[var(--shadow)] outline-none" placeholder="Pairing token" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={token} onChange={(e) => setToken(e.target.value)} />
             <button type="submit" className="control min-h-12 w-full rounded-2xl bg-accent font-semibold text-white">Pair</button>
             <button type="button" className="control min-h-12 w-full rounded-2xl text-accent" onClick={() => setMode("menu")}>Back</button>

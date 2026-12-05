@@ -2,8 +2,13 @@
 import { createStore, safeRead, safeWrite } from "./store";
 
 export interface Pairing {
-  host: string;  // MagicDNS name (my-mac.tailXXXX.ts.net), ws(s):// URL, or "mock"
+  /** Tailscale MagicDNS name (my-mac.tailXXXX.ts.net), a ws(s):// URL, "mock", or "" when not used. */
+  host: string;
   token: string;
+  /** WebRTC relay origin (https://…). When set, the app connects directly over WebRTC first. */
+  relay?: string;
+  /** The Mac on the local network ("Johns-MacBook.local:4950"), for local mode. */
+  lan?: string;
 }
 
 const KEY = "macremote.pairing.v1";
@@ -13,7 +18,12 @@ function load(): Pairing | null {
   if (!raw) return null;
   try {
     const p = JSON.parse(raw);
-    return typeof p?.host === "string" && typeof p?.token === "string" ? p : null;
+    if (typeof p?.host !== "string" || typeof p?.token !== "string") return null;
+    return {
+      host: p.host, token: p.token,
+      ...(typeof p.relay === "string" ? { relay: p.relay } : {}),
+      ...(typeof p.lan === "string" ? { lan: p.lan } : {}),
+    };
   } catch {
     return null;
   }
@@ -32,8 +42,9 @@ export function savePairing(p: Pairing | null): void {
 }
 
 /**
- * Parse a pairing link or fragment: https://app/#pair&h=<host>&t=<token>
- * Also accepts a bare "#pair&h=…&t=…" or "h=…&t=…".
+ * Parse a pairing link or fragment: https://app/#pair&t=<token>&s=<relay>&h=<tailscale host>&l=<lan host>
+ * Only the token is required, plus at least one way to reach the Mac (s, h or l).
+ * Also accepts a bare "#pair&…" or "t=…&…".
  */
 export function parsePairing(input: string): Pairing | null {
   const s = input.trim();
@@ -43,11 +54,41 @@ export function parsePairing(input: string): Pairing | null {
   if (hash >= 0) frag = s.slice(hash + 1);
   frag = frag.replace(/^pair&?/, "");
   const params = new URLSearchParams(frag);
-  const host = params.get("h")?.trim();
+  const host = params.get("h")?.trim() ?? "";
   const token = params.get("t")?.trim();
-  if (!host || !token || token.length < 20) return null;
-  if (!/^[a-zA-Z0-9.\-:/_]+$/.test(host)) return null;
-  return { host, token };
+  const relay = params.get("s")?.trim();
+  const lan = params.get("l")?.trim();
+  if (!token || token.length < 20) return null;
+  if (host && !/^[a-zA-Z0-9.\-:/_]+$/.test(host)) return null;
+  const p: Pairing = { host, token };
+  if (relay) {
+    try {
+      const u = new URL(relay);
+      // http only for local development of the relay.
+      if (u.protocol !== "https:" && !(u.protocol === "http:" && /^(localhost|127\.0\.0\.1)$/.test(u.hostname))) return null;
+      p.relay = u.origin;
+    } catch { return null; }
+  }
+  if (lan) {
+    if (!/^[a-zA-Z0-9.\-]+(:\d{1,5})?$/.test(lan)) return null;
+    p.lan = lan;
+  }
+  if (!p.host && !p.relay && !p.lan) return null;
+  return p;
+}
+
+/** The pairing as a link fragment, e.g. to hand it to the app served from the Mac in local mode. */
+export function pairingFragment(p: Pairing): string {
+  const params = new URLSearchParams({ t: p.token });
+  if (p.host) params.set("h", p.host);
+  if (p.relay) params.set("s", p.relay);
+  if (p.lan) params.set("l", p.lan);
+  return `#pair&${params.toString()}`;
+}
+
+/** True when this page is the copy of the app served by the Mac on the local network. */
+export function isLocalMode(p: Pairing | null): boolean {
+  return typeof location !== "undefined" && !!p?.lan && location.host === p.lan;
 }
 
 /**
@@ -65,8 +106,10 @@ export function autoPair(): Promise<boolean> {
       const p = await res.json();
       if (typeof p?.host !== "string" || typeof p?.token !== "string" || p.token.length < 20) return false;
       const cur = pairingStore.get().pairing;
-      if (cur && cur.host === p.host && cur.token === p.token) return false;
-      savePairing({ host: p.host, token: p.token });
+      const next = parsePairing(pairingFragment({ host: p.host, token: p.token, relay: p.relay, lan: p.lan }));
+      if (!next) return false;
+      if (cur && pairingFragment(cur) === pairingFragment(next)) return false;
+      savePairing(next);
       return true;
     } catch {
       return false;

@@ -17,6 +17,8 @@ export interface SocketLike {
   onmessage: ((ev: { data: unknown }) => void) | null;
   onclose: ((ev: { code: number; reason?: string }) => void) | null;
   onerror: ((ev: unknown) => void) | null;
+  /** How this socket reaches the Mac, for display ("Tailscale", "Direct (WebRTC)", …). */
+  readonly via?: string;
 }
 
 export type ConnStatus =
@@ -33,6 +35,8 @@ export interface ConnState {
   nextRetryAt: number | null;
   lastError: string | null;
   host: string | null;
+  /** The path of the open connection. */
+  via?: string | null;
 }
 
 export interface TransportOptions {
@@ -142,7 +146,7 @@ export class Transport {
 
   private connect(): void {
     if (this.stopped) return;
-    this.set({ status: "connecting", nextRetryAt: null });
+    this.set({ status: "connecting", nextRetryAt: null, lastError: null });
     let ws: SocketLike;
     try {
       ws = this.o.createSocket(this.o.url);
@@ -173,7 +177,11 @@ export class Transport {
         this.set({ status: "unauthorized", latencyMs: null, lastError: this.state.lastError ?? "Pairing token rejected" });
         return;
       }
-      this.set({ latencyMs: null, lastError: this.state.lastError ?? (ev.code === CLOSE.REPLACED ? "Another device took over" : `Closed (${ev.code})`) });
+      const why =
+        ev.code === CLOSE.REPLACED ? "Another device took over" :
+        ev.code >= 4100 && ev.reason ? ev.reason :
+        `Closed (${ev.code})`;
+      this.set({ latencyMs: null, via: null, lastError: this.state.lastError ?? why });
       this.scheduleRetry();
     };
   }
@@ -182,7 +190,7 @@ export class Transport {
     switch (msg.t) {
       case "welcome":
         this.lastPongAt = this.o.now();
-        this.set({ status: "open", attempt: 0, lastError: null, host: msg.host });
+        this.set({ status: "open", attempt: 0, lastError: null, host: msg.host, via: this.ws?.via ?? null });
         this.startPing();
         return;
       case "pong": {

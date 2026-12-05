@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
-import { CONFIG_PATH, allowedOrigins, loadConfig } from "./config";
+import { CONFIG_PATH, allowedOrigins, loadConfig, relayOrigin } from "./config";
 import { helperPath } from "./helper";
 import { serveCommand, serveProxiesPort, serveStatus, tailscaleBin, tailscaleInfo } from "./tailscale";
 import { LABEL, LOG_PATH, PLIST_PATH, serviceLoaded } from "./service";
@@ -96,11 +96,32 @@ export async function doctor(): Promise<number> {
     report("warn", "Autostart service not installed", "npm run install-service");
   }
 
-  // Tailscale
+  // Direct connections (WebRTC through the relay)
+  const relay = relayOrigin(config);
+  if (!relay) {
+    report("warn", "Direct connections (WebRTC) are off",
+      ["Set the app URL once: npm run agent -- --web-url https://<your-app>.workers.dev", "Without it, the phone needs Tailscale or local mode."]);
+  } else {
+    const health = await fetchJson(`${relay}/signal/health`);
+    report(health?.status === 200 ? "ok" : "fail",
+      health?.status === 200 ? `Relay reachable at ${relay}` : `Relay ${relay} did not answer`,
+      ["Check this Mac's internet connection.", "Check the web URL: npm run agent -- --web-url https://<your-app>.workers.dev"]);
+  }
+  if (config.lan === false) report("ok", "Local mode is off (--no-lan)");
+  else report("ok", `Local mode on port ${config.port + 1} (phones on the same Wi-Fi; turn off with --no-lan)`);
+
+  // Tailscale: optional once direct connections work.
+  const tsMissing: Result = relay ? "warn" : "fail";
   if (!tailscaleBin()) {
-    report("fail", "Tailscale CLI not found", ["Install Tailscale from https://tailscale.com/download/mac", "Then: Tailscale menu → Settings → Install CLI"]);
+    report(tsMissing, relay ? "Tailscale not installed (optional)" : "Tailscale CLI not found",
+      relay ? "Not needed: the phone connects directly over WebRTC." : ["Install Tailscale from https://tailscale.com/download/mac", "Then: Tailscale menu → Settings → Install CLI"]);
   } else {
     const ts = await tailscaleInfo();
+    if (!ts.running && relay) {
+      report("warn", "Tailscale not running (optional)", "Not needed: the phone connects directly over WebRTC.");
+      console.log(failures ? color.red(`\n${failures} problem(s) found.\n`) : color.green("\nAll critical checks passed.\n"));
+      return failures ? 1 : 0;
+    }
     report(ts.running ? "ok" : "fail", `Tailscale ${ts.running ? "connected" : "not running"}${ts.dnsName ? ` as ${ts.dnsName}` : ""}`, "Open Tailscale and sign in (tailscale up)");
     if (ts.running) {
       report(ts.certDomains.length ? "ok" : "fail", ts.certDomains.length ? "HTTPS certificates enabled" : "HTTPS certificates are not enabled for your tailnet",

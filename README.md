@@ -1,15 +1,22 @@
 # Mac Remote
 
-An iPhone Home Screen web app (PWA) that turns your phone into a trackpad, keyboard, media remote and more for your Mac. It talks directly to a small agent on the Mac over your Tailscale tailnet.
+An iPhone Home Screen web app (PWA) that turns your phone into a trackpad, keyboard, media remote and more for your Mac. The phone talks directly to a small agent on the Mac. No account, VPN or paid service is needed.
+
+The phone reaches the Mac in one of three ways, tried in this order:
+
+1. **Direct (WebRTC)**, the default. A tiny relay on Cloudflare's free plan introduces the phone and the Mac. They then connect peer to peer, encrypted, over the same Wi-Fi or across the internet when the networks allow it. Setup messages are end-to-end encrypted with a key derived from the pairing token, so the relay can't read or alter them. All input travels directly between phone and Mac.
+2. **Tailscale**, optional. If the pairing includes a MagicDNS name, it's tried 1.5 s after WebRTC, or immediately if WebRTC fails.
+3. **Local mode**, the fallback. The Mac serves the app itself at `http://<your-mac>.local:4950` to phones on the same Wi-Fi. It needs no internet and no relay, but it isn't encrypted.
 
 ```
-iPhone PWA (Vercel, static) ──wss://my-mac.tailXXXX.ts.net/ws──▶ tailscale serve (HTTPS)
-                                                                        │
-                                                          http://127.0.0.1:4949
-                                                                        ▼
-                                                   agent (Node) ──stdin/stdout NDJSON──▶ macremote-helper (Swift)
-                                                                                          CGEvent · NSEvent · CoreAudio
-                                                                                          ScreenCaptureKit · NSWorkspace
+                       ┌──────── relay (Cloudflare Worker, free) ────────┐
+                       │  serves the PWA · forwards encrypted setup msgs  │
+                       └────────▲─────────────────────────────▲───────────┘
+                                │ wss (setup only)            │ wss (kept open, idle)
+iPhone PWA ◀════════ WebRTC data channels (direct, DTLS) ════════▶ agent (Node) ──NDJSON──▶ macremote-helper (Swift)
+   │                                                               ▲  127.0.0.1:4949          CGEvent · NSEvent · CoreAudio
+   ├── optional: wss://my-mac.tailXXXX.ts.net/ws ─ tailscale serve ┘                           ScreenCaptureKit · NSWorkspace
+   └── local mode: http://my-mac.local:4950 (same Wi-Fi) ──────────┘
 ```
 
 ## Repository layout
@@ -17,9 +24,10 @@ iPhone PWA (Vercel, static) ──wss://my-mac.tailXXXX.ts.net/ws──▶ tails
 | Path | What |
 |---|---|
 | `protocol/` | Shared TypeScript: message types, 7-byte binary pointer frames, strict validation, smart media presets |
-| `agent/src/` | WebSocket server (127.0.0.1 only), auth, rate limiting, helper bridge with backpressure, AppleScript templates, doctor, launchd installer |
+| `agent/src/` | WebSocket server (127.0.0.1 only), WebRTC listener (`rtc.ts`), local mode, auth, rate limiting, helper bridge with backpressure, AppleScript templates, doctor, launchd installer |
 | `agent/helper/` | Swift helper: mouse/keyboard/media injection, volume, brightness, apps, clipboard, screenshots |
 | `web/` | Next.js App Router + Tailwind v4, static export, PWA (manifest, service worker, icons, splash screens) |
+| `signal/` | Cloudflare Worker: hosts the PWA and relays WebRTC setup through one Durable Object per paired Mac |
 
 ## Features
 
@@ -44,7 +52,7 @@ iPhone PWA (Vercel, static) ──wss://my-mac.tailXXXX.ts.net/ws──▶ tails
 
 ## Platform limits, and what this project does instead
 
-1. **Pairing has to happen inside the installed app.** On iOS, a Home Screen app has its own storage, separate from Safari. If you scan the agent's QR code with the Camera app, the pairing is saved in Safari, not in the app. So the PWA has its own QR scanner, plus "Paste pairing link" and manual entry. The token travels in the URL `#fragment`, so it never reaches Vercel's servers or logs.
+1. **Pairing has to happen inside the installed app.** On iOS, a Home Screen app has its own storage, separate from Safari. If you scan the agent's QR code with the Camera app, the pairing is saved in Safari, not in the app. So the PWA has its own QR scanner, plus "Paste pairing link" and manual entry. The token travels in the URL `#fragment`, so it never reaches the server or its logs.
 2. **macOS gives permissions to the process that launched the agent.** If you run the agent from a terminal, that terminal app (Terminal, iTerm…) needs Accessibility. When the launchd service runs it, the `node` binary needs it. `npm run doctor` tells you exactly which one, with its path.
 3. **iPhones can't vibrate from a web app.** Feedback is visual (ripples, pressed states) plus an optional WebAudio tick. The tick is silenced by the ring/silent switch.
 4. **Brightness keys:** a synthesized brightness key is unreliable on Apple Silicon built-in displays. The helper uses DisplayServices instead (loaded at runtime) and falls back to the media key, which external monitors may ignore.
@@ -62,7 +70,7 @@ iPhone PWA (Vercel, static) ──wss://my-mac.tailXXXX.ts.net/ws──▶ tails
 - macOS 14 or later, Apple Silicon or Intel
 - Node 20 or later: `brew install node`
 - Xcode Command Line Tools, for the Swift helper: `xcode-select --install`
-- Tailscale, signed in, with **MagicDNS** and **HTTPS Certificates** enabled in the [admin console → DNS](https://login.tailscale.com/admin/dns). Install the CLI from Tailscale's menu → Settings → Install CLI.
+- Optional: Tailscale. It isn't needed for direct connections or local mode (see [Tailscale](#optional-tailscale) below).
 
 ### 2. Install and build
 
@@ -72,34 +80,44 @@ npm install
 npm run build -w agent        # builds the Swift helper + bundles the agent
 ```
 
-### 3. Deploy the web app to Vercel
+### 3. Deploy the app and relay to Cloudflare (free)
 
-Option A, the dashboard:
-1. Import the repo.
-2. Set **Root Directory** to `web`. The framework is detected as Next.js.
-3. Deploy.
-
-Option B, the CLI:
-```bash
-cd web && npx vercel --prod
-```
-
-The app is fully static (`output: "export"`) and holds no secrets. Then tell the agent your app's URL. It's used for the origin check and the pairing link:
+One Cloudflare Worker hosts the iPhone app and the relay. It runs on the free plan; no payment method is needed.
 
 ```bash
-npm run agent -- --web-url https://your-app.vercel.app
+npm run build -w web          # builds the static app into web/out
+cd signal
+npx wrangler login            # once: sign in to your Cloudflare account in the browser
+npx wrangler deploy           # prints https://mac-remote.<your-subdomain>.workers.dev
 ```
 
-Preview deployments get different hostnames. To allow them, add `--allow-origin "https://*-yourteam.vercel.app"` (a single wildcard label is supported).
+Then tell the agent the app's URL. It's used for the pairing link, the origin check and the relay:
 
-### 4. Run the agent and expose it to the tailnet
+```bash
+npm run agent -- --web-url https://mac-remote.<your-subdomain>.workers.dev
+```
+
+To use a relay at a different address, pass `--relay https://…`. To turn direct connections off, pass `--relay off`.
+
+**Free plan limits.** Each phone connection costs a handful of relay messages, and an idle Mac costs nothing: its connection hibernates, and keepalives are answered without waking it. This stays far inside the free plan's daily allowance, even with many users.
+
+### 4. Run the agent
 
 ```bash
 npm run agent                 # first run creates ~/.config/mac-remote/config.json (token, 0600)
+```
+
+The agent connects to the relay and waits for phones. It logs "Online for direct connections". It also serves local mode on port 4950 to the local network. Turn that off with `--no-lan`; the setting is saved.
+
+#### Optional: Tailscale
+
+If you already use Tailscale, the app can use it as an extra path:
+
+```bash
 tailscale serve --bg --https=443 http://127.0.0.1:4949
 ```
 
-The agent only listens on 127.0.0.1. `tailscale serve` provides HTTPS/WSS at `https://<your-mac>.tailXXXX.ts.net`, reachable only from your tailnet. The first HTTPS request may take about 30 s while the certificate is issued.
+This needs **MagicDNS** and **HTTPS Certificates** enabled in the [admin console → DNS](https://login.tailscale.com/admin/dns). The pairing link then also carries the Mac's MagicDNS name.
 
 ### 5. Grant permissions
 
@@ -118,11 +136,13 @@ Restart the agent after granting.
 
 ### 6. Install on the iPhone and pair
 
-1. Open your Vercel URL in **Safari** → Share → **Add to Home Screen**.
+1. Open your `workers.dev` URL in **Safari** → Share → **Add to Home Screen**.
 2. Open **Remote** from the Home Screen.
 3. Tap **Scan QR code** and point the phone at the QR code in the agent's terminal. Alternatives:
    - Copy the printed link to your phone and use **Paste pairing link**.
-   - Use **Enter manually** with the MagicDNS name and token. `npm run pair` prints them again.
+   - Use **Enter manually** with the token (and the MagicDNS name, if you use Tailscale). `npm run pair` prints the link again.
+
+**Local mode.** If the app can't reach the Mac directly, for example because the internet is down but the Wi-Fi still works, the connection banner offers **Local mode**. That opens the copy of the app served by the Mac (`http://<your-mac>.local:4950`) in Safari, already paired. Local mode isn't encrypted and has no offline support, keep-awake or air mouse, so use it only on a network you trust.
 
 ### 7. Start automatically at login
 
@@ -136,7 +156,7 @@ It prints the `node` path that needs Accessibility (and Screen Recording). Add i
 launchctl kickstart -k gui/$(id -u)/dev.macremote.agent
 ```
 
-The service also serves the built iPhone app (`web/out`) on port 4950 (agent port + 1). To host the app from the Mac instead of Vercel, run `tailscale serve --bg --https=8443 http://127.0.0.1:4950` once. After that, nothing needs starting by hand: connect Tailscale on the phone and open the app. After changing the web code, run `npm run build -w web`. The phone picks up the new version the next time the app opens.
+The service also serves the built iPhone app (`web/out`) on port 4950 (agent port + 1). To host the app from the Mac over Tailscale instead of Cloudflare, run `tailscale serve --bg --https=8443 http://127.0.0.1:4950` once. After that, nothing needs starting by hand: connect Tailscale on the phone and open the app. After changing the web code, run `npm run build -w web`. The phone picks up the new version the next time the app opens.
 
 Logs go to `~/Library/Logs/mac-remote.log`. To remove the service: `npm run uninstall-service -w agent`.
 
@@ -154,7 +174,7 @@ It checks Node, the config file and its permissions, the helper binary, both per
 npm run dev:web                       # http://localhost:3000
 open "http://localhost:3000/?mock"    # in-browser simulated Mac: no agent needed
 npm run mock -w agent                 # real agent + server, fake helper (logs every event)
-npm test                              # protocol, agent (incl. real-socket e2e), web
+npm test                              # protocol, relay (local workerd), agent (incl. WebRTC + socket e2e), web
 npm run typecheck
 npm run icons -w web                  # regenerate icons + splash screens
 ```
@@ -202,14 +222,21 @@ Replies come back as `{"id",ok,data|err}` lines. Consecutive moves and scrolls t
   - Origins are checked against an allowlist at the HTTP upgrade.
   - After 8 failed logins in a minute, logins are locked for 60 s.
   - Rate limits are 600 pointer frames/s and 150 JSON messages/s per connection.
-  - The server binds to loopback only, and the config file is mode 0600.
-  - Vercel serves a strict CSP.
+  - The agent's WebSocket server binds to loopback only. The local-mode server listens on the network, accepts sockets only from the Mac's own page (its `.local` name or a private IPv4 address), and still requires the token. Auto-pairing through the `Tailscale-User-Login` header is accepted only from loopback, where `tailscale serve` connects, never from the network.
+  - The config file is mode 0600, and the app is served with a strict CSP.
+- **WebRTC.**
+  - The relay room id and the AES-256-GCM key for setup messages are both derived from the token with HKDF, so the relay can't read, forge or alter offers, answers or candidates. That includes swapping in its own DTLS fingerprint.
+  - Offers older than 2 minutes or already seen are refused.
+  - After the channels open, the session authenticates with the token exactly as over a WebSocket.
+  - Pointer frames use an unordered channel with no retransmits. Late frames are still applied, because deltas add up the same in any order.
+  - Messages larger than 10,000 characters, such as screenshots and clipboard images, are split into chunks and reassembled.
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| Pill says **Offline** | Run `npm run doctor`. Usually Tailscale is off on the Mac or phone, the agent isn't running, or `tailscale serve` isn't set up. Check that the phone's Tailscale app is connected. |
+| Pill says **Offline** / "Mac is offline" | The agent isn't running, or the Mac has no internet. Run `npm run doctor`. On the same Wi-Fi, use **Local mode** from the banner. |
+| Direct connection times out | Some networks (strict corporate Wi-Fi, some cellular carriers) block peer-to-peer connections. Use Tailscale, or local mode on the same Wi-Fi. |
 | **"The Mac rejected this pairing"** | The token changed (`--rotate-token` or a new config). Re-pair from `npm run pair`. |
 | Connects but **nothing moves** | Accessibility isn't granted to the process running the agent. `npm run doctor` names it. After granting, restart the agent. If you rebuilt the helper, toggle the permission off and on. |
 | **403** in the agent log ("Rejected WebSocket from origin") | Set your URL with `npm run agent -- --web-url https://…` or add `--allow-origin`. |

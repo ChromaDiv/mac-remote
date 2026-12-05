@@ -28,7 +28,7 @@ echo "==> Swift: menu bar app with the input helper built in ($ARCH)"
 HELPER_SOURCES="$(find "$ROOT/agent/helper/Sources" -name '*.swift' ! -name main.swift)"
 # shellcheck disable=SC2086
 swiftc -O -swift-version 5 -target "$TARGET" \
-  -framework AppKit -framework ServiceManagement -framework CoreImage -framework ApplicationServices \
+  -framework AppKit -framework SwiftUI -framework ServiceManagement -framework CoreImage -framework ApplicationServices \
   -framework Carbon -framework CoreAudio -framework AudioToolbox -framework ScreenCaptureKit -framework ImageIO \
   -o "$APP/Contents/MacOS/MacRemote" "$ROOT"/app/Sources/*.swift $HELPER_SOURCES
 

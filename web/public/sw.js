@@ -1,7 +1,7 @@
 // Offline-first service worker. The app shell (HTML + every JS/CSS chunk it needs) is cached,
 // so the Home Screen app opens instantly even while Tailscale on the phone is still connecting.
 // It never touches the WebSocket to the Mac.
-const CACHE = "macremote-v3";
+const CACHE = "macremote-v4";
 const SHELL = "/";
 
 // Cache the page and everything it references, so a cold start needs no network at all.
@@ -29,7 +29,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
-      await cache.addAll(["/manifest.webmanifest", "/icons/apple-touch-icon.png?v=2"]).catch(() => {});
+      await cache.addAll(["/manifest.webmanifest", "/icons/apple-touch-icon.png?v=3"]).catch(() => {});
       await refreshShell().catch(() => {});
       await self.skipWaiting();
     })(),

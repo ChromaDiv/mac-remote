@@ -17,14 +17,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             options: [.userInitiated, .latencyCritical],
             reason: "Mac Remote relays input from your iPhone in real time")
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        statusItem.button?.image = Menu.icon(connected: false)
+        statusItem.button?.image = MenuBar.icon(connected: false)
         statusItem.button?.toolTip = "Mac Remote"
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
 
         agent.onChange = { [weak self] state in
-            self?.statusItem.button?.image = Menu.icon(connected: state.phone != nil)
+            self?.statusItem.button?.image = MenuBar.icon(connected: state.phone != nil)
             self?.setup.refresh()
         }
         agent.start()
@@ -53,28 +53,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // Rebuilt every time it opens, so it always shows the current state.
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        let status = NSMenuItem(title: Menu.statusText(agent.state), action: nil, keyEquivalent: "")
+        let s = agent.state
+        let status = NSMenuItem(title: MenuBar.statusText(s), action: nil, keyEquivalent: "")
         status.isEnabled = false
+        status.image = MenuBar.dot(s.phone != nil ? .systemGreen : s.relay == .online ? .systemBlue : .systemOrange)
         menu.addItem(status)
         if !Permission.accessibility.granted {
-            menu.addItem(item("⚠︎ Allow Accessibility…", #selector(showSetup)))
+            menu.addItem(item("Allow Accessibility…", #selector(showSetup), symbol: "exclamationmark.triangle.fill"))
         }
         menu.addItem(.separator())
-        menu.addItem(item("Connect iPhone…", #selector(showSetup)))
-        let login = item("Open at Login", #selector(toggleLogin))
+        menu.addItem(item("Connect iPhone…", #selector(showSetup), symbol: "qrcode"))
+        let login = item("Open at Login", #selector(toggleLogin), symbol: "power")
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
         menu.addItem(.separator())
-        menu.addItem(item("Show Log", #selector(showLog)))
-        menu.addItem(item("Restart Agent", #selector(restartAgent)))
-        menu.addItem(item("About Mac Remote", #selector(about)))
+        menu.addItem(item("Show Log", #selector(showLog), symbol: "doc.text.magnifyingglass"))
+        menu.addItem(item("Restart Agent", #selector(restartAgent), symbol: "arrow.clockwise"))
+        menu.addItem(item("About Mac Remote", #selector(about), symbol: "info.circle"))
         menu.addItem(.separator())
         menu.addItem(item("Quit Mac Remote", #selector(quit), key: "q"))
     }
 
-    private func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
+    private func item(_ title: String, _ action: Selector, key: String = "", symbol: String? = nil) -> NSMenuItem {
         let i = NSMenuItem(title: title, action: action, keyEquivalent: key)
         i.target = self
+        if let symbol { i.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
         return i
     }
 
@@ -89,7 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 }
 
-enum Menu {
+enum MenuBar {
     static func statusText(_ s: Agent.State) -> String {
         if let err = s.lastError { return err }
         if !s.running { return "Starting…" }
@@ -100,6 +103,16 @@ enum Menu {
         case .offline: return "No internet: use local mode on the same Wi-Fi"
         case .off: return "Ready (local mode only)"
         }
+    }
+
+    /// A small colored status dot for the menu.
+    static func dot(_ color: NSColor) -> NSImage {
+        let img = NSImage(size: NSSize(width: 10, height: 10), flipped: false) { rect in
+            color.setFill()
+            NSBezierPath(ovalIn: rect.insetBy(dx: 1, dy: 1)).fill()
+            return true
+        }
+        return img
     }
 
     static func icon(connected: Bool) -> NSImage? {

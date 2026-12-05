@@ -39,7 +39,7 @@ export function TrackpadPanel() {
             <Icon name="air" size={20} /> Air
           </button>
         </div>
-        {settings.keepAwake && wake === "error" && <p className="px-1 text-[12px] text-fg-2">Keep-awake isn’t available in this iOS version.</p>}
+        {settings.keepAwake && wake === "error" && <p className="px-1 text-[12px] text-fg-2">Couldn’t keep the screen awake. iOS blocks it in Low Power Mode.</p>}
       </div>
     </div>
   );

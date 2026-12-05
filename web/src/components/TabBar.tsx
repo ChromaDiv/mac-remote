@@ -42,10 +42,10 @@ export function TabBar({ panels, active, onSelect }: { panels: PanelId[]; active
       {/* iOS 26 Liquid Glass tab bar: a floating glass capsule; a lighter glass bubble slides to the
           selected tab. Content scrolls underneath and shows through. */}
       <nav
-        className="safe-x control pointer-events-none absolute inset-x-0 z-30 px-4"
+        className="safe-x control pointer-events-none absolute inset-x-0 z-30 px-7"
         style={{ bottom: "var(--tabbar-gap)" }}
       >
-        <GlassSurface preset="prominent" className="pointer-events-auto relative mx-auto max-w-[480px] rounded-full p-[5px]" style={{ height: "var(--tabbar-h)" }}>
+        <GlassSurface preset="prominent" className="pointer-events-auto relative mx-auto max-w-[400px] rounded-full p-[5px]" style={{ height: "var(--tabbar-h)" }}>
           {activeIndex >= 0 && (
             <span
               aria-hidden

@@ -5,6 +5,7 @@ const CANDIDATES = [
   "/usr/local/bin/tailscale",
   "/opt/homebrew/bin/tailscale",
   "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
+  "C:\\Program Files\\Tailscale\\tailscale.exe",
 ];
 
 export function tailscaleBin(): string | null {

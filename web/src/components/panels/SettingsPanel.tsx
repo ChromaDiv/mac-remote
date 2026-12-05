@@ -1,5 +1,6 @@
 "use client";
 import { canVibrate, deviceName, platform } from "@/lib/device";
+import { computerName, useDesktopOs } from "@/lib/os";
 import { useEffect, useRef, useState } from "react";
 import { customWallpaperStore, customWallpaperStyle, prepareWallpaper, saveCustomWallpaper } from "@/lib/wallpaper";
 import { ACCENTS, DEFAULT_SETTINGS, WALLPAPERS, orderedPanels, settingsStore, wallpaperOf, type Accent, type PanelId } from "@/lib/settings";
@@ -17,6 +18,7 @@ export function SettingsPanel() {
   const conn = useStore(connStore);
   const pairing = useStore(pairingStore, (p) => p.pairing);
   const [status, setStatus] = useState<AgentStatus | null>(null);
+  const os = useDesktopOs();
   const set = settingsStore.set;
   const panels = orderedPanels(s);
 
@@ -44,7 +46,7 @@ export function SettingsPanel() {
           <Row label="Air mouse speed" hint={s.airSensitivity.toFixed(1) + "×"}>
             <div className="w-40"><Slider label="Air mouse speed" value={s.airSensitivity} min={0.3} max={3} step={0.1} onChange={(v) => set({ airSensitivity: v })} /></div>
           </Row>
-          <Row label="Three fingers" hint={s.threeFinger === "drag" ? "Move to drag, like Three-finger drag on a Mac" : "Swipe ← → for Spaces, ↑ Mission Control, ↓ App Exposé"}>
+          <Row label="Three fingers" hint={s.threeFinger === "drag" ? "Move to drag, like three-finger drag on a laptop" : os === "windows" ? "Swipe ← → for desktops, ↑ Task View, ↓ show desktop" : "Swipe ← → for Spaces, ↑ Mission Control, ↓ App Exposé"}>
             <Segmented value={s.threeFinger ?? "swipe"} onChange={(v) => set({ threeFinger: v })} options={[{ value: "swipe", label: "Swipe" }, { value: "drag", label: "Drag" }]} />
           </Row>
           <Row label="Left-handed layout"><Toggle value={s.leftHanded} onChange={(v) => set({ leftHanded: v })} /></Row>
@@ -92,14 +94,14 @@ export function SettingsPanel() {
         </Card>
       </Section>
 
-      <Section title="Mac">
+      <Section title={computerName(os)}>
         <Card>
           <Row label="Host" hint={conn.host ?? pairing?.host ?? "—"}><span className={cx("text-[13px] font-semibold", conn.status === "open" ? "text-ok" : "text-warn")}>{conn.status}</span></Row>
-          <Row label="Agent permissions" hint={status ? `Accessibility ${status.accessibility ? "✓" : "✗"} · Screen Recording ${status.screenRecording ? "✓" : "✗"} · v${status.version}` : "Tap Check"}>
+          <Row label="Agent" hint={status ? (status.os === "windows" ? `Windows · input ${status.helper ? "✓" : "✗"} · v${status.version}` : `Accessibility ${status.accessibility ? "✓" : "✗"} · Screen Recording ${status.screenRecording ? "✓" : "✗"} · v${status.version}`) : "Tap Check"}>
             <button type="button" className="control rounded-full bg-surface-2 px-3 py-1.5 text-[13px] font-semibold" onClick={() => request("status").then(setStatus).catch((e) => toast((e as Error).message))}>Check</button>
           </Row>
           <Row label="Display info" hint={useDisplayInfo()}><span /></Row>
-          <Row label="Demo mode" hint="Use a simulated Mac">
+          <Row label="Demo mode" hint={`Use a simulated ${computerName(os)}`}>
             <Toggle value={pairing?.host === "mock"} onChange={(v) => savePairing(v ? { host: "mock", token: "mock-token-mock-token-mock" } : null)} />
           </Row>
           <Row label={`Unpair this ${deviceName()}`}>

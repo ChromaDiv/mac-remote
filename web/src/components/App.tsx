@@ -76,7 +76,11 @@ export function App() {
     };
     readHash();
     window.addEventListener("hashchange", readHash);
-    if (new URLSearchParams(location.search).has("mock")) savePairing({ host: "mock", token: "mock-token-mock-token-mock" });
+    const mockParam = new URLSearchParams(location.search).get("mock");
+    if (mockParam !== null) {
+      try { localStorage.setItem("macremote.mock.os", mockParam === "windows" ? "windows" : "mac"); } catch { /* private mode */ }
+      savePairing({ host: "mock", token: "mock-token-mock-token-mock" });
+    }
     if (location.search) history.replaceState(null, "", location.pathname);
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -120,7 +124,7 @@ export function App() {
   }, [loaded, pairing]);
 
   if (!loaded) return <div className="h-full bg-bg" />;
-  if (!pairing && !autoTried) return <div className="flex h-full items-center justify-center bg-bg text-[16px] text-fg-2">Finding your Mac…</div>;
+  if (!pairing && !autoTried) return <div className="flex h-full items-center justify-center bg-bg text-[16px] text-fg-2">Finding your computer…</div>;
   if (!pairing) return <Pairing />;
   return <Shell />;
 }

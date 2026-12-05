@@ -4,7 +4,7 @@ import { WebSocketServer, type WebSocket, type RawData } from "ws";
 import {
   CLOSE, FRAME_MOVE, PROTOCOL_VERSION, decodeFrame, parseClientMsg, seqNewer,
   type AgentMsg, type AgentStatus, type ClientMsg, type NowPlaying, type RequestMethod, type RequestMsg,
-  type TrackInfo,
+  type TrackInfo, type DesktopOs,
 } from "@macremote/protocol";
 import type { Helper } from "./helper";
 import { AuthGuard, TokenBucket } from "./ratelimit";
@@ -14,6 +14,13 @@ import { power } from "./power";
 import { emit, log } from "./log";
 
 export const AGENT_VERSION = "1.0.0";
+
+/** This computer's OS as the phone sees it. MACREMOTE_OS overrides it (tests, demos). */
+export function hostOs(): DesktopOs {
+  const env = process.env.MACREMOTE_OS;
+  if (env === "windows" || env === "mac") return env;
+  return process.platform === "win32" ? "windows" : "mac";
+}
 export const HEARTBEAT_TIMEOUT_MS = 6000;
 const AUTH_TIMEOUT_MS = 4000;
 
@@ -26,6 +33,8 @@ export interface ServerOptions {
   publicHost: string;
   /** Inject osascript for tests. */
   runScript?: (script: string) => Promise<string>;
+  /** The computer's OS (default: this process's platform). */
+  os?: DesktopOs;
 }
 
 /**
@@ -87,9 +96,11 @@ export class AgentServer {
   private npCache: { at: number; value: Promise<NowPlaying> } | null = null;
   private installedCache: { at: number; icons: boolean; value: Promise<unknown> } | null = null;
   readonly runScript: (s: string) => Promise<string>;
+  readonly os: DesktopOs;
 
   constructor(readonly opts: ServerOptions) {
     this.runScript = opts.runScript ?? osascript;
+    this.os = opts.os ?? hostOs();
     this.wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 * 1024, perMessageDeflate: false });
     this.http = createServer((req, res) => {
       const url = req.url ?? "/";
@@ -157,6 +168,7 @@ export class AgentServer {
   status(): AgentStatus {
     return {
       version: AGENT_VERSION,
+      os: this.os,
       host: this.opts.publicHost,
       helper: this.opts.helper.alive,
       // Accessibility alone isn't enough if macOS still refuses synthesized events.
@@ -225,11 +237,19 @@ export class AgentServer {
       case "power": {
         const action = p?.action as Parameters<typeof power>[0];
         log.info(`Power action: ${action}`);
-        await power(action, h);
+        if (this.os === "windows") await h.request("power", { action });
+        else await power(action, h);
         return null;
       }
       case "appScript": {
         const { app, op, arg } = p as { app: "music" | "spotify" | "quicktime" | "tv"; op: "seek" | "playpause" | "next" | "prev"; arg?: number };
+        if (this.os === "windows") {
+          // No AppleScript: the system media keys reach the player.
+          const key = op === "playpause" ? "play" : op === "next" ? "next" : op === "prev" ? "prev" : null;
+          if (!key) throw new Error("Seeking isn't available for this player on Windows");
+          h.send({ c: "media", k: key });
+          return null;
+        }
         await this.runScript(buildAppScript(app, op, arg ?? 0));
         this.npCache = null;
         return null;
@@ -243,8 +263,16 @@ export class AgentServer {
     const [front, vol, apps] = await Promise.all([
       h.request<{ pid: number; name: string; bundleId: string; windowTitle: string }>("frontmost"),
       h.request<{ volume: number | null; muted: boolean | null }>("volumeGet").catch(() => ({ volume: null, muted: null })),
-      h.request<{ bundleId: string }[]>("apps", { icons: false }).catch(() => []),
+      this.os === "windows" ? Promise.resolve([] as { bundleId: string }[]) : h.request<{ bundleId: string }[]>("apps", { icons: false }).catch(() => []),
     ]);
+    if (this.os === "windows") {
+      // The system media session (any player that shows in the Windows volume flyout).
+      const track = await h.request<TrackInfo | null>("track", {}, 3000).catch(() => null);
+      return {
+        app: front.pid ? { name: front.name, bundleId: front.bundleId, pid: front.pid } : null,
+        windowTitle: front.windowTitle, track, volume: vol.volume, muted: vol.muted,
+      };
+    }
     const running = new Set(apps.map((a) => a.bundleId));
     // Only script apps that are already running: scripting a closed app would launch it.
     const queries: Promise<TrackInfo | null>[] = [];
@@ -365,7 +393,7 @@ class Session {
     this.server.activate(this);
     log.ok(`Connected ${this.who}${msg.client ? ` (${msg.client})` : ""}`);
     emit({ ev: "phone", connected: true, who: this.who, client: msg.client ?? null });
-    this.send({ t: "welcome", v: PROTOCOL_VERSION, host: opts.publicHost, version: AGENT_VERSION });
+    this.send({ t: "welcome", v: PROTOCOL_VERSION, host: opts.publicHost, version: AGENT_VERSION, os: this.server.os });
   }
 
   private sawInput = false;

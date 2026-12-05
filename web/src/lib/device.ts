@@ -2,12 +2,13 @@
 // What phone the app runs on, so text and install steps match it (iPhone, iPad or Android).
 // Only called after mount (the app renders nothing until its stores load), so no SSR mismatch.
 
-export type Platform = "ios" | "android" | "mac" | "other";
+export type Platform = "ios" | "android" | "mac" | "windows" | "other";
 
 export function platform(): Platform {
   if (typeof navigator === "undefined") return "other";
   const ua = navigator.userAgent;
   if (/Android/i.test(ua)) return "android";
+  if (/Windows NT/.test(ua)) return "windows";
   if (/iPhone|iPad|iPod/.test(ua)) return "ios";
   // iPadOS reports "Macintosh" but has touch.
   if (/Macintosh/.test(ua)) return navigator.maxTouchPoints > 1 ? "ios" : "mac";

@@ -1,6 +1,6 @@
 // Strict runtime validation of client JSON messages. The agent never trusts input shape.
 import {
-  MEDIA_KEYS, MODS, NAMED_KEYS, POWER_ACTIONS, REQUEST_METHODS,
+  MEDIA_KEYS, ALL_MODS, NAMED_KEYS, POWER_ACTIONS, REQUEST_METHODS,
   type ClientMsg, type Mod,
 } from "./messages";
 
@@ -10,7 +10,7 @@ const isStr = (x: unknown, max = 10_000): x is string => typeof x === "string" &
 const oneOf = <T extends string>(list: readonly T[], x: unknown): x is T => typeof x === "string" && (list as readonly string[]).includes(x);
 
 function validMods(x: unknown): x is Mod[] {
-  return x === undefined || (Array.isArray(x) && x.length <= 4 && x.every((m) => oneOf(MODS, m)));
+  return x === undefined || (Array.isArray(x) && x.length <= 5 && x.every((m) => oneOf(ALL_MODS, m)));
 }
 
 const SCRIPT_APPS = ["music", "spotify", "quicktime", "tv"] as const;
@@ -62,7 +62,7 @@ export function parseClientMsg(text: string): ClientMsg | null {
       return validMods(x.mods) ? (x as unknown as ClientMsg) : null;
     }
     case "mod":
-      return oneOf(MODS, x.m) && typeof x.down === "boolean" ? (x as unknown as ClientMsg) : null;
+      return oneOf(ALL_MODS, x.m) && typeof x.down === "boolean" ? (x as unknown as ClientMsg) : null;
     case "text":
       return isStr(x.s, 20_000) && x.s.length > 0 ? (x as unknown as ClientMsg) : null;
     case "media":

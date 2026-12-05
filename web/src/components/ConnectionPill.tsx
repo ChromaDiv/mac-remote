@@ -1,4 +1,5 @@
 "use client";
+import { computerName } from "@/lib/os";
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { connStore, getTransport } from "@/lib/remote";
@@ -47,7 +48,7 @@ export function ConnectionPill() {
       <Sheet open={open} onClose={() => setOpen(false)} title="Connection">
         <div className="mb-4 space-y-2 rounded-[22px] bg-surface-2/70 p-4 text-[15px] shadow-[inset_0_0_0_0.5px_var(--hairline)]">
           <div className="flex justify-between"><span className="text-fg-2">Status</span><span>{label}</span></div>
-          <div className="flex justify-between gap-4"><span className="text-fg-2">Mac</span><span className="truncate">{s.host ?? (pairing?.host || pairing?.lan) ?? "—"}</span></div>
+          <div className="flex justify-between gap-4"><span className="text-fg-2">{computerName()}</span><span className="truncate">{s.host ?? (pairing?.host || pairing?.lan) ?? "—"}</span></div>
           <div className="flex justify-between gap-4"><span className="text-fg-2">Path</span><span className="truncate">{s.status === "open" ? s.via ?? "—" : "—"}</span></div>
           <div className="flex justify-between"><span className="text-fg-2">Latency</span><span className="tabular-nums">{s.latencyMs != null ? `${s.latencyMs} ms` : "—"}</span></div>
           {s.lastError && s.status !== "open" && <div className="pt-1 text-[13px] text-danger">{s.lastError}</div>}
@@ -97,8 +98,8 @@ export function ConnectionBanner() {
         <Icon name={s.status === "unauthorized" ? "lock" : "reload"} size={16} />
         <span className="truncate">
           {s.status === "unauthorized"
-            ? "The Mac rejected this pairing. Re-pair from the agent's QR code."
-            : s.status === "waiting" ? `${s.lastError?.startsWith("Mac is offline") ? "Mac is offline" : "Mac unreachable"} — retrying in ${secs}s` : "Reconnecting…"}
+            ? `The ${computerName()} rejected this pairing. Re-pair from the QR code in Desk Remote.`
+            : s.status === "waiting" ? `${computerName()} ${s.lastError?.includes("is offline") ? "is offline" : "unreachable"} — retrying in ${secs}s` : "Reconnecting…"}
         </span>
       </div>
       {s.status === "unauthorized" ? (

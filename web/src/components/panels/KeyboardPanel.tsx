@@ -1,29 +1,33 @@
 "use client";
 import { useRef, useState } from "react";
-import { MODS, NAMED_KEYS, type Mod, type NamedKey } from "@macremote/protocol";
+import { MODS, NAMED_KEYS, WIN_MODS, type Mod, type NamedKey } from "@macremote/protocol";
 import { modStore, sendKey, sendText, tapModAlone, toggleMod } from "@/lib/remote";
 import { settingsStore, uid, type CustomShortcut } from "@/lib/settings";
 import { useStore } from "@/lib/store";
 import { sentinelDiff } from "@/lib/textdiff";
-import { MOD_SYMBOL, SYSTEM_SHORTCUTS, comboLabel } from "@/lib/shortcuts";
+import { comboLabel, modName, modSymbol, systemShortcuts } from "@/lib/shortcuts";
+import { desktopOs, useComputerName, useDesktopOs } from "@/lib/os";
+
+const MOD_SYMBOL_MAC = (m: Parameters<typeof modSymbol>[0]) => modSymbol(m, "mac");
 import { Icon } from "../Icon";
 import { Key, PanelScroll, Pressable, Section, Sheet, cx, toast } from "../ui";
 
-const MOD_NAME: Record<Mod, string> = { cmd: "Cmd", opt: "Opt", ctrl: "Ctrl", shift: "Shift" };
 const SENTINEL = "​"; // keeps the field non-empty so Backspace always produces an input event
 
 /** Sticky modifiers: tap = next key only, tap twice = held, long-press = send it alone. */
 export function ModifierBar({ compact }: { compact?: boolean }) {
   const { armed, locked } = useStore(modStore);
+  const os = useDesktopOs();
+  const win = os === "windows";
   return (
     <div className="flex gap-2">
-      {MODS.map((m) => {
+      {(win ? WIN_MODS : MODS).map((m) => {
         const isLocked = locked.includes(m);
         const isArmed = armed.includes(m);
         return (
           <Pressable
             key={m}
-            label={`${MOD_NAME[m]}${isLocked ? " (held)" : isArmed ? " (armed)" : ""}`}
+            label={`${modName(m, os)}${isLocked ? " (held)" : isArmed ? " (armed)" : ""}`}
             onPress={() => toggleMod(m)}
             onLongPress={() => tapModAlone(m)}
             className={cx(
@@ -31,8 +35,10 @@ export function ModifierBar({ compact }: { compact?: boolean }) {
               isLocked ? "bg-accent text-white" : isArmed ? "bg-accent/15 text-accent shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-surface",
             )}
           >
-            <span className="text-[17px]">{MOD_SYMBOL[m]}</span>
-            {!compact && <span className="text-[13px]">{MOD_NAME[m]}</span>}
+            {win ? <span className="text-[15px]">{modName(m, os)}</span> : <>
+              <span className="text-[17px]">{MOD_SYMBOL_MAC(m)}</span>
+              {!compact && <span className="text-[13px]">{modName(m, os)}</span>}
+            </>}
             {isLocked && <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-white" />}
           </Pressable>
         );
@@ -42,6 +48,7 @@ export function ModifierBar({ compact }: { compact?: boolean }) {
 }
 
 function LiveInput() {
+  const computer = useComputerName();
   const ref = useRef<HTMLTextAreaElement>(null);
   const prev = useRef(SENTINEL);
   const [focused, setFocused] = useState(false);
@@ -78,7 +85,7 @@ function LiveInput() {
           autoComplete="off"
           spellCheck
           enterKeyHint="send"
-          aria-label="Type on your Mac"
+          aria-label={`Type on your ${computer}`}
           className="block w-full resize-none bg-transparent px-4 py-3 text-[17px] outline-none"
           onFocus={() => { setFocused(true); requestAnimationFrame(() => { const el = ref.current; if (el) el.setSelectionRange(el.value.length, el.value.length); }); }}
           onBlur={() => setFocused(false)}
@@ -99,7 +106,7 @@ function LiveInput() {
         />
         {!focused && (
           <button type="button" className="control absolute inset-0 flex items-center justify-center gap-2 rounded-[20px] text-[16px] font-medium text-fg-2" onClick={() => ref.current?.focus()}>
-            <Icon name="keyboard" size={22} /> Tap to type on your Mac
+            <Icon name="keyboard" size={22} /> Tap to type on your {computer}
           </button>
         )}
       </div>
@@ -118,6 +125,8 @@ const NAV2: { k: NamedKey; label: string }[] = [
 export function KeyboardPanel() {
   const shortcuts = useStore(settingsStore, (s) => s.shortcuts);
   const [editing, setEditing] = useState<CustomShortcut | null>(null);
+  const os = useDesktopOs();
+  const computer = useComputerName();
 
   return (
     <PanelScroll>
@@ -153,23 +162,23 @@ export function KeyboardPanel() {
 
       <Section
         title="My shortcuts"
-        right={<button type="button" className="control text-[15px] font-semibold text-accent" onClick={() => setEditing({ id: uid(), label: "", ch: "", mods: ["cmd"] })}>Add</button>}
+        right={<button type="button" className="control text-[15px] font-semibold text-accent" onClick={() => setEditing({ id: uid(), label: "", ch: "", mods: [os === "windows" ? "ctrl" : "cmd"] })}>Add</button>}
       >
         {shortcuts.length === 0 ? (
           <p className="px-1 text-[13px] text-fg-2">Add buttons for any key combination. Long-press one to edit it.</p>
         ) : (
           <div className="grid grid-cols-3 gap-2">
             {shortcuts.map((s) => (
-              <ShortcutButton key={s.id} label={s.label} combo={comboLabel(s)} onPress={() => sendKey({ k: s.k, ch: s.ch }, s.mods)} onLongPress={() => setEditing(s)} />
+              <ShortcutButton key={s.id} label={s.label} combo={comboLabel(s, os)} onPress={() => sendKey({ k: s.k, ch: s.ch }, s.mods)} onLongPress={() => setEditing(s)} />
             ))}
           </div>
         )}
       </Section>
 
-      <Section title="Mac shortcuts">
+      <Section title={`${computer} shortcuts`}>
         <div className="grid grid-cols-3 gap-2">
-          {SYSTEM_SHORTCUTS.map((s) => (
-            <ShortcutButton key={s.label} label={s.label} combo={comboLabel(s)} onPress={() => sendKey({ k: s.k, ch: s.ch }, s.mods)} />
+          {systemShortcuts(os).map((s) => (
+            <ShortcutButton key={s.label} label={s.label} combo={comboLabel(s, os)} onPress={() => sendKey({ k: s.k, ch: s.ch }, s.mods)} />
           ))}
         </div>
       </Section>
@@ -194,11 +203,12 @@ function ShortcutEditor({ value, onClose }: { value: CustomShortcut | null; onCl
   if (value !== lastValue) { setLastValue(value); setDraft(value); }
   if (!draft) return null;
   const exists = settingsStore.get().shortcuts.some((s) => s.id === draft.id);
+  const os = desktopOs();
   const keyValue = draft.k ?? draft.ch ?? "";
 
   const save = () => {
     if (!draft.k && !(draft.ch && [...draft.ch].length === 1)) { toast("Pick a key or a single character"); return; }
-    const label = draft.label.trim() || comboLabel(draft);
+    const label = draft.label.trim() || comboLabel(draft, os);
     const list = settingsStore.get().shortcuts;
     settingsStore.set({ shortcuts: exists ? list.map((s) => (s.id === draft.id ? { ...draft, label } : s)) : [...list, { ...draft, label }] });
     onClose();
@@ -209,14 +219,14 @@ function ShortcutEditor({ value, onClose }: { value: CustomShortcut | null; onCl
       <div className="space-y-3">
         <input className="w-full rounded-[14px] bg-surface-2 px-4 py-3 outline-none" placeholder="Label (e.g. Comment line)" value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} />
         <div className="flex gap-2">
-          {MODS.map((m) => (
+          {(os === "windows" ? WIN_MODS : MODS).map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => setDraft({ ...draft, mods: draft.mods.includes(m) ? draft.mods.filter((x) => x !== m) : [...draft.mods, m] })}
               className={cx("control h-11 flex-1 rounded-[14px] text-[16px] font-semibold", draft.mods.includes(m) ? "bg-accent text-white" : "bg-surface-2")}
             >
-              {MOD_SYMBOL[m]} {MOD_NAME[m]}
+              {os === "windows" ? modName(m, os) : `${modSymbol(m)} ${modName(m)}`}
             </button>
           ))}
         </div>
@@ -238,7 +248,7 @@ function ShortcutEditor({ value, onClose }: { value: CustomShortcut | null; onCl
             {NAMED_KEYS.map((k) => <option key={k} value={k}>{k}</option>)}
           </select>
         </div>
-        <p className="text-center text-[20px] font-semibold">{keyValue ? comboLabel(draft) : "—"}</p>
+        <p className="text-center text-[20px] font-semibold">{keyValue ? comboLabel(draft, os) : "—"}</p>
         <div className="flex gap-2">
           {exists && (
             <button type="button" className="pressable control min-h-12 flex-1 rounded-[20px] bg-surface-2 font-semibold text-danger" onClick={() => { settingsStore.set({ shortcuts: settingsStore.get().shortcuts.filter((s) => s.id !== draft.id) }); onClose(); }}>

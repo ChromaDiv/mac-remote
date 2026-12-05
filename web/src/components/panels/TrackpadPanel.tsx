@@ -1,7 +1,8 @@
 "use client";
 import { deviceName, platform } from "@/lib/device";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { MouseButton } from "@macremote/protocol";
+import type { DesktopOs, Mod, MouseButton, NamedKey } from "@macremote/protocol";
+import { desktopOs, useDesktopOs } from "@/lib/os";
 import { GestureEngine, type SwipeDirection } from "@/lib/gestures";
 import { buttonDown, buttonUp, click, getTransport, sendKey, sender } from "@/lib/remote";
 import { onSuspend } from "@/lib/lifecycle";
@@ -92,14 +93,14 @@ function useTouchGlow() {
   };
 }
 
-const GESTURES: [string, string][] = [
+const gestures = (os: DesktopOs): [string, string][] => [
   ["Tap", "Click"],
   ["Two-finger tap", "Right-click"],
   ["Two fingers", "Scroll"],
   ["Pinch", "Zoom"],
-  ["3 fingers ← →", "Switch Space"],
-  ["3 fingers ↑", "Mission Control"],
-  ["3 fingers ↓", "App Exposé"],
+  ["3 fingers ← →", os === "windows" ? "Switch desktop" : "Switch Space"],
+  ["3 fingers ↑", os === "windows" ? "Task View" : "Mission Control"],
+  ["3 fingers ↓", os === "windows" ? "Show desktop" : "App Exposé"],
   ["Double-tap & hold", "Drag"],
 ];
 
@@ -107,15 +108,24 @@ const GESTURES: [string, string][] = [
  * MacBook three-finger swipes, as the Mac's default Mission Control shortcuts. Swiping left
  * reveals the Space to the right, like on a trackpad.
  */
-const SWIPES: Record<SwipeDirection, { k: "left" | "right" | "up" | "down"; label: string }> = {
-  left: { k: "right", label: "Next Space" },
-  right: { k: "left", label: "Previous Space" },
-  up: { k: "up", label: "Mission Control" },
-  down: { k: "down", label: "App Exposé" },
+type Swipe = { k?: NamedKey; ch?: string; mods: Mod[]; label: string };
+const SWIPES: Record<SwipeDirection, Swipe> = {
+  left: { k: "right", mods: ["ctrl"], label: "Next Space" },
+  right: { k: "left", mods: ["ctrl"], label: "Previous Space" },
+  up: { k: "up", mods: ["ctrl"], label: "Mission Control" },
+  down: { k: "down", mods: ["ctrl"], label: "App Exposé" },
+};
+/** Windows' own touchpad gestures: virtual desktops, Task View, show desktop. */
+const WIN_SWIPES: Record<SwipeDirection, Swipe> = {
+  left: { k: "right", mods: ["win", "ctrl"], label: "Next desktop" },
+  right: { k: "left", mods: ["win", "ctrl"], label: "Previous desktop" },
+  up: { k: "tab", mods: ["win"], label: "Task View" },
+  down: { ch: "d", mods: ["win"], label: "Show desktop" },
 };
 
 function Surface() {
   const ref = useRef<HTMLDivElement>(null);
+  const os = useDesktopOs();
   const { ripples, add } = useRipples();
   const glow = useTouchGlow();
   // The gesture guide shows until the trackpad is first used, then stays out of the way.
@@ -138,11 +148,11 @@ function Surface() {
         },
         press: (b) => { buttonDown(b, true); feedback("lock"); },
         release: (b) => buttonUp(b),
-        pinch: (dir) => { sendKey({ ch: dir > 0 ? "=" : "-" }, ["cmd"]); feedback("tick"); },
+        pinch: (dir) => { sendKey({ ch: dir > 0 ? "=" : "-" }, ["cmd"]); feedback("tick"); }, // Ctrl +/- on Windows
         touchStart: () => sender.scrollStart(),
         swipe: (dir) => {
-          const s = SWIPES[dir];
-          sendKey({ k: s.k }, ["ctrl"]);
+          const s = (desktopOs() === "windows" ? WIN_SWIPES : SWIPES)[dir];
+          sendKey({ k: s.k, ch: s.ch }, s.mods);
           feedback("click");
           toast(s.label);
         },
@@ -199,7 +209,7 @@ function Surface() {
             <Icon name="hand" size={28} />
           </div>
           <div className="grid w-full max-w-[300px] grid-cols-2 gap-2">
-            {GESTURES.map(([g, a]) => (
+            {gestures(os).map(([g, a]) => (
               <div key={g} className="rounded-[14px] bg-surface-2/60 px-3 py-2 text-left shadow-[inset_0_0_0_0.5px_var(--hairline)]">
                 <div className="text-[13px] font-semibold text-fg">{a}</div>
                 <div className="text-[12px] text-fg-2">{g}</div>

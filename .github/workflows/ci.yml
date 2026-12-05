@@ -41,3 +41,44 @@ jobs:
           grep -q '"status":"online"' events.txt
           grep -q "Helper ready" agent.log
           "$APP/Contents/MacOS/MacRemote" --helper --check
+
+  # The Windows app only builds on Windows: compile it and smoke test the helper and the agent.
+  windows-app:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build -w web
+      - run: windows\build.ps1 -Version 0.0.0-ci
+        shell: pwsh
+      - name: Smoke test the built-in helper and the bundled agent
+        shell: bash
+        run: |
+          APP=windows/build/DeskRemote
+          # The helper protocol: a ready line, then one reply per request; it exits when stdin closes.
+          printf '%s\n' '{"c":"ping","id":1}' '{"c":"permissions","id":2}' '{"c":"frontmost","id":3}' \
+            '{"c":"volumeGet","id":4}' '{"c":"track","id":5}' '{"c":"installedApps","id":6}' '{"c":"move","dx":5,"dy":5}' \
+            | timeout 60 "$APP/DeskRemote.exe" --helper > helper.txt
+          head -c 3000 helper.txt; echo
+          grep -q '"ready":true' helper.txt
+          grep -q '"id":1,"ok":true' helper.txt
+          grep -q '"id":2,"ok":true' helper.txt
+          grep -q '"id":6,"ok":true' helper.txt
+
+          export MACREMOTE_CONFIG="$RUNNER_TEMP\\config.json"
+          export MACREMOTE_HELPER="$(cygpath -w "$APP/DeskRemote.exe")"
+          export MACREMOTE_HELPER_ARGS="--helper"
+          export MACREMOTE_WEB="$(cygpath -w "$APP/web")"
+          (sleep 10) | "$APP/node/node.exe" "$APP/agent/agent.js" --events 2> agent.log > events.txt || true
+          cat events.txt; cat agent.log
+          grep -q '"ev":"ready"' events.txt
+          grep -q '"ev":"helper"' events.txt
+          grep -q '"status":"online"' events.txt
+          grep -q "Helper ready" agent.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeskRemote-windows-ci
+          path: windows/build/DeskRemote-windows-x64.zip
+          retention-days: 7

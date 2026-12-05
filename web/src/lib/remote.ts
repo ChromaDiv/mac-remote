@@ -12,6 +12,7 @@ import { createStore } from "./store";
 import { settingsStore } from "./settings";
 import { isLocalMode, type Pairing } from "./pairing";
 import { feedback } from "./feedback";
+import { computerName, osStore } from "./os";
 
 export const connStore = createStore<ConnState>({
   status: "idle", latencyMs: null, attempt: 0, nextRetryAt: null, lastError: null, host: null, via: null,
@@ -56,7 +57,7 @@ export function socketFactory(p: Pairing): () => SocketLike {
     candidates.push({ create: () => labeledWebSocket(url, url.includes(".ts.net") ? "Tailscale" : "WebSocket"), delayMs: TAILSCALE_HEAD_START_MS });
   }
   if (candidates.length === 0) {
-    return () => { throw new Error(p.lan ? "Open local mode to reach this Mac" : "No way to reach this Mac in the pairing"); };
+    return () => { throw new Error(p.lan ? `Open local mode to reach this ${computerName()}` : `No way to reach this ${computerName()} in the pairing`); };
   }
   if (candidates.length === 1) return candidates[0].create;
   return () => new RaceSocket(candidates);
@@ -77,11 +78,12 @@ export function connect(p: Pairing | null): void {
     url: "",
     token: p.token,
     createSocket: isMockHost(p.host) ? () => new MockSocket() : socketFactory(p),
-    clientName: typeof navigator !== "undefined" ? navigator.userAgent.match(/iPhone|iPad|Android|Mac/)?.[0] ?? "web" : "web",
+    clientName: typeof navigator !== "undefined" ? navigator.userAgent.match(/iPhone|iPad|Android|Mac|Windows/)?.[0] ?? "web" : "web",
   });
   let wasOpen = false;
   unsub = t.subscribe((s) => {
     connStore.set(s);
+    if (s.os && s.os !== osStore.get().os) osStore.set({ os: s.os });
     if (s.status === "open" && !wasOpen) {
       sender.resetSeq();
       // The agent released everything when the previous connection dropped.

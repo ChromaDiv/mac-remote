@@ -3,7 +3,7 @@
 // Pure TypeScript (no React) so it can be unit-tested with fake sockets and fake timers.
 import {
   CLOSE, PROTOCOL_VERSION,
-  type AgentMsg, type ClientMsg, type RequestMethod, type RequestParams, type RequestResults,
+  type AgentMsg, type ClientMsg, type DesktopOs, type RequestMethod, type RequestParams, type RequestResults,
 } from "@macremote/protocol";
 import { backoffDelay } from "./backoff";
 
@@ -37,6 +37,8 @@ export interface ConnState {
   host: string | null;
   /** The path of the open connection. */
   via?: string | null;
+  /** The computer's operating system, from the welcome message (older agents: Mac). */
+  os?: DesktopOs;
 }
 
 export interface TransportOptions {
@@ -190,7 +192,7 @@ export class Transport {
     switch (msg.t) {
       case "welcome":
         this.lastPongAt = this.o.now();
-        this.set({ status: "open", attempt: 0, lastError: null, host: msg.host, via: this.ws?.via ?? null });
+        this.set({ status: "open", attempt: 0, lastError: null, host: msg.host, via: this.ws?.via ?? null, os: msg.os ?? "mac" });
         this.startPing();
         return;
       case "pong": {

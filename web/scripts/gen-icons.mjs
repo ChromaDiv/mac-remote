@@ -139,6 +139,31 @@ icon(512, "icon-512.png", true);
 icon(512, "icon-maskable-512.png", false);
 icon(32, "favicon-32.png", true);
 
+// Windows app and tray icon: an .ico holding PNG images at the sizes Windows asks for.
+{
+  const sizes = [16, 20, 24, 32, 40, 48, 64, 256];
+  const images = sizes.map((size) => {
+    const buf = Buffer.alloc(size * size * 4);
+    drawLogo(buf, size, 0, 0, size, { rounded: true });
+    return png(size, size, buf);
+  });
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0); header.writeUInt16LE(1, 2); header.writeUInt16LE(sizes.length, 4);
+  let offset = 6 + 16 * sizes.length;
+  const entries = sizes.map((size, i) => {
+    const e = Buffer.alloc(16);
+    e[0] = size >= 256 ? 0 : size; e[1] = size >= 256 ? 0 : size; // 0 means 256
+    e.writeUInt16LE(1, 4); e.writeUInt16LE(32, 6);
+    e.writeUInt32LE(images[i].length, 8); e.writeUInt32LE(offset, 12);
+    offset += images[i].length;
+    return e;
+  });
+  const ico = join(root, "..", "..", "windows", "DeskRemote", "app.ico");
+  mkdirSync(dirname(ico), { recursive: true });
+  writeFileSync(ico, Buffer.concat([header, ...entries, ...images]));
+  console.log("wrote windows/DeskRemote/app.ico");
+}
+
 // Monochrome (Android themed icons, manifest purpose "monochrome"): the symbol alone, white on
 // transparent, inside the 66% safe zone.
 {

@@ -1,5 +1,5 @@
 // Smart media presets: map the frontmost app (and browser tab title) to the right controls.
-import type { MediaKey, Mod, NamedKey, NowPlaying, ScriptApp, ScriptOp } from "./messages";
+import type { DesktopOs, MediaKey, Mod, NamedKey, NowPlaying, ScriptApp, ScriptOp } from "./messages";
 
 export type Action =
   | { type: "key"; k?: NamedKey; ch?: string; mods?: Mod[] }
@@ -26,6 +26,8 @@ export const BROWSER_BUNDLES = new Set([
   "com.apple.Safari", "com.apple.SafariTechnologyPreview", "com.google.Chrome", "com.google.Chrome.canary",
   "company.thebrowser.Browser", "org.mozilla.firefox", "com.microsoft.edgemac", "com.brave.Browser",
   "com.vivaldi.Vivaldi", "com.operasoftware.Opera", "app.zen-browser.zen", "com.kagi.kagimacOS",
+  // Windows: the agent identifies apps by their executable name.
+  "chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe", "arc.exe", "zen.exe",
 ]);
 
 const k = (key: NamedKey, mods?: Mod[]): Action => ({ type: "key", k: key, ...(mods ? { mods } : {}) });
@@ -38,6 +40,9 @@ export const GENERIC_PRESET: MediaPreset = {
   playPause: media("play"), back: k("left"), forward: k("right"),
   next: media("next"), prev: media("prev"), fullscreen: ch("f", ["cmd", "ctrl"]), seekSeconds: 5,
 };
+
+/** Windows: the same system media keys; full screen is F11 there. */
+export const GENERIC_PRESET_WIN: MediaPreset = { ...GENERIC_PRESET, fullscreen: k("f11") };
 
 const PRESETS: Record<string, MediaPreset> = {
   youtube: {
@@ -75,6 +80,11 @@ const PRESETS: Record<string, MediaPreset> = {
     playPause: k("space"), back: k("left", ["cmd", "opt"]), forward: k("right", ["cmd", "opt"]),
     next: k("right", ["cmd"]), prev: k("left", ["cmd"]), fullscreen: ch("f", ["cmd"]), seekSeconds: 10,
   },
+  vlcwin: {
+    id: "vlcwin", label: "VLC", target: "VLC", needsFocus: true,
+    playPause: k("space"), back: k("left", ["opt"]), forward: k("right", ["opt"]),
+    next: ch("n"), prev: ch("p"), fullscreen: ch("f"), seekSeconds: 10,
+  },
   quicktime: {
     id: "quicktime", label: "QuickTime", target: "QuickTime Player", needsFocus: false,
     playPause: script("quicktime", "playpause"), back: script("quicktime", "seek", -10), forward: script("quicktime", "seek", 10),
@@ -98,8 +108,13 @@ const PRESETS: Record<string, MediaPreset> = {
 };
 
 export const PRESET_IDS = Object.keys(PRESETS);
-export function getPreset(id: string): MediaPreset {
-  return PRESETS[id] ?? GENERIC_PRESET;
+const MAC_ONLY = new Set(["iina", "vlc", "quicktime", "tv", "music", "spotify"]);
+/** The presets that make sense for this computer. */
+export function presetIdsFor(os: DesktopOs): string[] {
+  return PRESET_IDS.filter((id) => (os === "windows" ? !MAC_ONLY.has(id) : id !== "vlcwin"));
+}
+export function getPreset(id: string, os: DesktopOs = "mac"): MediaPreset {
+  return PRESETS[id] ?? (os === "windows" ? GENERIC_PRESET_WIN : GENERIC_PRESET);
 }
 
 const APP_PRESETS: Record<string, string> = {
@@ -109,6 +124,7 @@ const APP_PRESETS: Record<string, string> = {
   "com.apple.TV": "tv",
   "com.apple.Music": "music",
   "com.spotify.client": "spotify",
+  "vlc.exe": "vlcwin",
 };
 
 export function siteFromTitle(title: string): string | null {
@@ -125,8 +141,9 @@ export function siteFromTitle(title: string): string | null {
  * Priority: frontmost known player > frontmost browser (by tab title) > a background
  * Music/Spotify that is playing > generic system media keys.
  */
-export function resolvePreset(np: Pick<NowPlaying, "app" | "windowTitle" | "track"> | null): MediaPreset {
-  if (!np) return GENERIC_PRESET;
+export function resolvePreset(np: Pick<NowPlaying, "app" | "windowTitle" | "track"> | null, os: DesktopOs = "mac"): MediaPreset {
+  const generic = os === "windows" ? GENERIC_PRESET_WIN : GENERIC_PRESET;
+  if (!np) return generic;
   const bundle = np.app?.bundleId ?? "";
   const appPreset = APP_PRESETS[bundle];
   if (appPreset) return PRESETS[appPreset];
@@ -134,8 +151,9 @@ export function resolvePreset(np: Pick<NowPlaying, "app" | "windowTitle" | "trac
     const site = siteFromTitle(np.windowTitle);
     return PRESETS[site ?? "browser"];
   }
-  if (np.track && np.track.state === "playing") return PRESETS[np.track.source === "Spotify" ? "spotify" : "music"];
-  return GENERIC_PRESET;
+  // Music/Spotify are driven by AppleScript on a Mac; on Windows the media keys reach the player.
+  if (os === "mac" && np.track && np.track.state === "playing") return PRESETS[np.track.source === "Spotify" ? "spotify" : "music"];
+  return generic;
 }
 
 // ---------------------------------------------------------------- routing when the player isn't frontmost

@@ -35,7 +35,7 @@ const MAP = {
   more: ION("ellipsis-horizontal-circle"),
   play: ION_FILLED("play"),
   pause: ION_FILLED("pause"),
-  playpause: ION_FILLED("play"),
+  playpause: { src: "custom" },
   next: ION_FILLED("play-skip-forward"),
   prev: ION_FILLED("play-skip-back"),
   back10: { src: "custom" },
@@ -85,6 +85,11 @@ const RRECT_SOLID = "M112 80h288a80 80 0 0 1 80 80v192a80 80 0 0 1-80 80H112a80 
 const DOT = "M256 196a44 44 0 1 0 0 88a44 44 0 1 0 0-88z";
 const TEN = '<text x="256" y="318" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-size="168" font-weight="700" fill="currentColor">10</text>';
 const CUSTOM = {
+  // Combined play/pause, for when the playback state isn't known (like the Apple TV remote).
+  playpause: {
+    vb: 512,
+    o: '<path fill="currentColor" d="M56 140.6c0-16.5 18-26.6 32-18l184.5 115.4c13.2 8.2 13.2 27.4 0 35.6L88 389.4c-14 8.7-32-1.5-32-18z"/><rect fill="currentColor" x="320" y="128" width="56" height="256" rx="20"/><rect fill="currentColor" x="416" y="128" width="56" height="256" rx="20"/>',
+  },
   // A trackpad with a touch point: rounded rectangle and a dot (filled: solid with the dot cut out).
   trackpad: {
     vb: 512,

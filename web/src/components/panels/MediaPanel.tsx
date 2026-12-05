@@ -33,6 +33,8 @@ export function MediaPanel() {
   const preset = override ? getPreset(override) : autoPreset;
   const [vol, setVol] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
+  // Flip the icon the moment play/pause is tapped; the Mac's answer confirms it shortly after.
+  const [optimistic, setOptimistic] = useState<{ playing: boolean; until: number } | null>(null);
 
   useEffect(() => {
     if (!dragging && np?.volume != null) setVol(np.volume);
@@ -41,6 +43,7 @@ export function MediaPanel() {
   const sendVolume = useRafThrottle<number>((v) => getTransport()?.sendJson({ t: "volume", v }));
   const act = (a: Action | null, kind: MediaActionKind) => {
     if (!a) return;
+    if (kind === "playPause" && shown !== null) setOptimistic({ playing: !shown, until: Date.now() + 2500 });
     const routed = routeMediaAction(preset, kind, a, np?.app?.pid ?? null, target);
     if (routed.activate) {
       // Keys only reach the frontmost app: bring the player forward, then send.
@@ -52,7 +55,12 @@ export function MediaPanel() {
   };
 
   const track = np?.track;
-  const playing = track ? track.state === "playing" : undefined;
+  // The real playback state is only known for Music and Spotify (they report it through
+  // AppleScript). Browsers don't share it, so their button shows a combined play/pause glyph.
+  const stateKnown = !!track && (preset.id === "music" || preset.id === "spotify");
+  const realPlaying = stateKnown ? track!.state === "playing" : null;
+  const shown = realPlaying === null ? null : optimistic && Date.now() < optimistic.until ? optimistic.playing : realPlaying;
+  const playing = shown ?? undefined;
   const showTrack = !!track && (preset.id === "music" || preset.id === "spotify" || !np?.app || track.state === "playing");
   const title = showTrack ? track!.name || "Unknown track" : np?.windowTitle || np?.app?.name || "Nothing detected";
   const subtitle = showTrack
@@ -66,7 +74,7 @@ export function MediaPanel() {
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_120%_at_0%_0%,color-mix(in_srgb,var(--accent)_30%,transparent),transparent_65%),radial-gradient(70%_90%_at_100%_100%,color-mix(in_srgb,var(--accent)_14%,transparent),transparent_70%)]" />
         <div className="relative flex items-center gap-3.5">
           <div className="accent-fill flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-[16px] text-white">
-            <Icon name={playing ? "media" : "pause"} size={26} />
+            <Icon name="media" size={26} />
           </div>
           <div className="min-w-0 flex-1">
             <div className="truncate text-[17px] font-semibold tracking-tight">{title}</div>
@@ -74,7 +82,7 @@ export function MediaPanel() {
           </div>
           <span className="shrink-0 self-start rounded-full bg-surface/70 px-2.5 py-1 text-[12px] font-semibold text-fg-2 shadow-[inset_0_0_0_0.5px_var(--hairline)] backdrop-blur">{preset.label}</span>
         </div>
-        {track?.duration ? (
+        {showTrack && track?.duration ? (
           <div className="relative mt-4">
             <div className="h-[5px] overflow-hidden rounded-full bg-fg-2/20">
               <div className="h-full rounded-full bg-accent transition-[width] duration-700" style={{ width: `${Math.min(100, ((track.position ?? 0) / track.duration) * 100)}%` }} />
@@ -96,7 +104,7 @@ export function MediaPanel() {
           <Icon name="back10" size={28} />
         </RoundButton>
         <RoundButton big label="Play / pause" onPress={() => act(preset.playPause, "playPause")}>
-          <Icon name={playing ? "pause" : "play"} size={34} />
+          <Icon name={shown === null ? "playpause" : shown ? "pause" : "play"} size={shown === null ? 38 : 34} />
         </RoundButton>
         <RoundButton label={`Forward ${preset.seekSeconds}s`} onPress={() => act(preset.forward, "forward")} repeat>
           <Icon name="fwd10" size={28} />

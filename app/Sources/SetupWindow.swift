@@ -112,7 +112,7 @@ final class SetupWindowController: NSWindowController, NSWindowDelegate {
         buttons.orientation = .horizontal
         buttons.spacing = 10
         buttons.addArrangedSubview(NSButton(title: "Copy pairing link", target: self, action: #selector(copyLink)))
-        buttons.addArrangedSubview(NSButton(title: "New pairing code…", target: self, action: #selector(rotate)))
+        buttons.addArrangedSubview(NSButton(title: "New pairing code…", target: self, action: #selector(newPairingCode)))
         root.addArrangedSubview(buttons)
 
         // Footer
@@ -191,7 +191,7 @@ final class SetupWindowController: NSWindowController, NSWindowDelegate {
         NSPasteboard.general.setString(link, forType: .string)
     }
 
-    @objc private func rotate() {
+    @objc private func newPairingCode() {
         let alert = NSAlert()
         alert.messageText = "Make a new pairing code?"
         alert.informativeText = "Phones paired with the current code will stop working until you pair them again."

@@ -11,7 +11,7 @@ import { AuthGuard, TokenBucket } from "./ratelimit";
 import { originAllowed } from "./config";
 import { buildAppScript, buildTrackScript, osascript, parseTrack } from "./scripts";
 import { power } from "./power";
-import { log } from "./log";
+import { emit, log } from "./log";
 
 export const AGENT_VERSION = "1.0.0";
 export const HEARTBEAT_TIMEOUT_MS = 6000;
@@ -294,7 +294,10 @@ class Session {
     if (this.cleaned) return;
     this.cleaned = true;
     for (const t of this.timers) clearTimeout(t);
-    if (this.authed) log.info(`Disconnected ${this.who}`);
+    if (this.authed) {
+      log.info(`Disconnected ${this.who}`);
+      emit({ ev: "phone", connected: false, who: this.who });
+    }
     this.server.ended(this);
   }
 
@@ -350,6 +353,7 @@ class Session {
     this.authed = true;
     this.server.activate(this);
     log.ok(`Connected ${this.who}${msg.client ? ` (${msg.client})` : ""}`);
+    emit({ ev: "phone", connected: true, who: this.who, client: msg.client ?? null });
     this.send({ t: "welcome", v: PROTOCOL_VERSION, host: opts.publicHost, version: AGENT_VERSION });
   }
 

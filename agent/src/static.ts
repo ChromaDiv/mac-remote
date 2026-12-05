@@ -6,7 +6,7 @@ import type { Duplex } from "node:stream";
 import { log } from "./log";
 
 /** Serves the built PWA (web/out) on loopback, so the agent alone hosts both the app and the socket. */
-export const webRoot = () => resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "web", "out");
+export const webRoot = () => process.env.MACREMOTE_WEB ?? resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "web", "out");
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",

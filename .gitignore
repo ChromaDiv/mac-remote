@@ -9,3 +9,4 @@ agent/helper/build
 *.tsbuildinfo
 .wrangler
 .dev.vars
+app/build/

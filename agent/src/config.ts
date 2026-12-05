@@ -21,6 +21,11 @@ export interface AgentConfig {
 
 export const CONFIG_PATH = process.env.MACREMOTE_CONFIG ?? join(homedir(), ".config", "mac-remote", "config.json");
 export const DEFAULT_PORT = 4949;
+/**
+ * The public Mac Remote app and relay (Cloudflare free plan). Used when no --web-url is set, so a
+ * new install works with no configuration. Self-hosters point --web-url at their own Worker.
+ */
+export const DEFAULT_WEB_URL = "https://mac-remote.macremote-signal.workers.dev";
 const DEV_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"];
 
 export function newToken(): string {
@@ -40,7 +45,7 @@ export function loadConfig(): { config: AgentConfig; created: boolean } {
   const config: AgentConfig = {
     token: typeof raw.token === "string" && raw.token.length >= 32 ? raw.token : "",
     port: typeof raw.port === "number" ? raw.port : DEFAULT_PORT,
-    webUrl: typeof raw.webUrl === "string" ? raw.webUrl.replace(/\/+$/, "") : "",
+    webUrl: typeof raw.webUrl === "string" && raw.webUrl ? raw.webUrl.replace(/\/+$/, "") : DEFAULT_WEB_URL,
     allowedOrigins: Array.isArray(raw.allowedOrigins) ? raw.allowedOrigins.filter((o) => typeof o === "string") : [],
     ...(typeof raw.relayUrl === "string" ? { relayUrl: raw.relayUrl.replace(/\/+$/, "") } : {}),
     ...(typeof raw.lan === "boolean" ? { lan: raw.lan } : {}),
@@ -55,7 +60,10 @@ export function loadConfig(): { config: AgentConfig; created: boolean } {
 
 export function saveConfig(config: AgentConfig): void {
   mkdirSync(dirname(CONFIG_PATH), { recursive: true, mode: 0o700 });
-  writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2) + "\n", { mode: 0o600 });
+  // Don't pin the default URL in the file, so installs follow it if it ever moves.
+  const { webUrl, ...rest } = config;
+  const stored = webUrl === DEFAULT_WEB_URL ? { ...rest, webUrl: "" } : config;
+  writeFileSync(CONFIG_PATH, JSON.stringify(stored, null, 2) + "\n", { mode: 0o600 });
   chmodSync(CONFIG_PATH, 0o600);
 }
 

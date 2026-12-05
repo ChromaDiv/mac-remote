@@ -6,7 +6,7 @@ import { CONFIG_PATH, allowedOrigins, lanOriginAllowed, loadConfig, newToken, pa
 import { MockHelper, NativeHelper, type Helper } from "./helper";
 import { AgentServer } from "./server";
 import { ownerLogin, serveCommand, tailscaleInfo } from "./tailscale";
-import { color, log } from "./log";
+import { color, emit, log } from "./log";
 import { doctor } from "./doctor";
 import { installService, uninstallService } from "./service";
 import { startStaticServer } from "./static";
@@ -142,14 +142,21 @@ async function start() {
   let rtc: RtcListener | null = null;
   if (relay) {
     rtc = new RtcListener({ relay, token: config.token, server });
+    rtc.onStatus((status) => emit({ ev: "relay", status }));
     await rtc.start();
   } else {
     log.info("Direct connections (WebRTC) are off: set the app URL with --web-url, or --relay URL.");
   }
   log.info(`Allowed origins: ${allowedOrigins(config).join(", ")}`);
-  if (!config.webUrl) log.warn("No web URL configured. Set it once with: npm run agent -- --web-url https://<your-app>.vercel.app");
   if (!host.startsWith("ws")) log.info(`Expose to your tailnet (once): ${serveCommand(config.port)}`);
   if (!flag("--no-qr") && (process.stdout.isTTY || flag("--qr"))) printPairing(pairingLink(config, host));
+  emit({
+    ev: "ready",
+    pairing: pairingLink(config, host),
+    relay: relay ?? null,
+    lan: lan ? `http://${lan}:${webPort}` : null,
+    helper: helper.alive,
+  });
 
   const shutdown = () => {
     log.info("Shutting down…");
@@ -161,6 +168,13 @@ async function start() {
   };
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
+  // Under the menu bar app, stdin is a pipe from the app: when the app quits, it closes, and the
+  // agent follows, so it never outlives the app.
+  if (flag("--events")) {
+    process.stdin.on("end", shutdown);
+    process.stdin.on("close", shutdown);
+    process.stdin.resume();
+  }
 }
 
 async function main() {

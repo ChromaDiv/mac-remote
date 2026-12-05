@@ -1,0 +1,39 @@
+name: CI
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  # The Swift code only builds on macOS: compile the app on every push so breakage shows up early.
+  mac-app:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build -w web
+      - run: app/build.sh arm64 0.0.0-ci
+      - name: Smoke test the bundled agent
+        run: |
+          APP="app/build/arm64/Mac Remote.app"
+          export MACREMOTE_CONFIG="$RUNNER_TEMP/config.json"
+          export MACREMOTE_HELPER="$APP/Contents/MacOS/macremote-helper"
+          export MACREMOTE_WEB="$APP/Contents/Resources/web"
+          # Starts, connects to the public relay, prints its ready event, exits when stdin closes.
+          (sleep 8) | "$APP/Contents/Resources/node" "$APP/Contents/Resources/agent/agent.js" --events --mock > events.txt
+          cat events.txt
+          grep -q '"ev":"ready"' events.txt
+          grep -q '"status":"online"' events.txt
+          "$APP/Contents/MacOS/macremote-helper" --check

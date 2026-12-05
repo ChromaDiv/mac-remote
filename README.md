@@ -19,6 +19,29 @@ iPhone PWA ◀════════ WebRTC data channels (direct, DTLS) ═�
    └── local mode: http://my-mac.local:4950 (same Wi-Fi) ──────────┘
 ```
 
+## Install
+
+**On your Mac** (macOS 14 Sonoma or later): open Terminal, paste this line and press Return.
+
+```bash
+curl -fsSL https://mac-remote.macremote-signal.workers.dev/install.sh | sh
+```
+
+Mac Remote appears in the menu bar and opens a setup window:
+
+1. Click **Allow…** next to Accessibility, and turn on **Mac Remote** in System Settings.
+2. Scan the first QR code with your iPhone's Camera. Safari opens the app: tap Share → **Add to Home Screen**.
+3. Open **Mac Remote** from your Home Screen, tap **Scan QR code**, and scan the second QR code.
+
+That's it. Mac Remote starts automatically when you log in, and the iPhone app connects whenever you open it.
+
+- **Update:** run the same command again.
+- **Uninstall:** `curl -fsSL https://mac-remote.macremote-signal.workers.dev/install.sh | sh -s -- --uninstall`
+
+There's no paid Apple Developer signature, because the project is free. That's why it installs from Terminal: apps downloaded in a browser are blocked by macOS until they're notarized. After an update, macOS may ask for Accessibility again. If the pointer stops moving, toggle Mac Remote off and on in System Settings → Privacy & Security → Accessibility.
+
+The rest of this README is for developers: building from source, self-hosting the relay, and how it works.
+
 ## Repository layout
 
 | Path | What |
@@ -28,6 +51,8 @@ iPhone PWA ◀════════ WebRTC data channels (direct, DTLS) ═�
 | `agent/helper/` | Swift helper: mouse/keyboard/media injection, volume, brightness, apps, clipboard, screenshots |
 | `web/` | Next.js App Router + Tailwind v4, static export, PWA (manifest, service worker, icons, splash screens) |
 | `signal/` | Cloudflare Worker: hosts the PWA and relays WebRTC setup through one Durable Object per paired Mac |
+| `app/` | Menu bar app (Swift) that bundles the agent, helper and a Node runtime into `Mac Remote.app`; `app/build.sh` builds it |
+| `.github/workflows/` | CI (tests, macOS app build) and Release (builds Apple Silicon + Intel apps when a `v*` tag is pushed) |
 
 ## Features
 
@@ -63,7 +88,9 @@ iPhone PWA ◀════════ WebRTC data channels (direct, DTLS) ═�
 9. **Lock screen** has no public API, so it sends ⌃⌘Q. **Restart and Shut down** go through System Events; macOS asks once to allow automation.
 10. **Three-finger gestures:** iOS reserves some three-finger gestures (undo/redo) in text fields. The trackpad surface isn't editable, so this rarely triggers.
 
-## Setup
+## Setup from source
+
+This is the developer route. Everyday users should use the [installer](#install) above. The agent uses the public relay by default, so steps 3 and later are only needed to self-host.
 
 ### 1. Requirements (on the Mac)
 
@@ -80,9 +107,9 @@ npm install
 npm run build -w agent        # builds the Swift helper + bundles the agent
 ```
 
-### 3. Deploy the app and relay to Cloudflare (free)
+### 3. Optional: self-host the app and relay on Cloudflare (free)
 
-One Cloudflare Worker hosts the iPhone app and the relay. It runs on the free plan; no payment method is needed.
+By default, the agent uses the public app and relay at `https://mac-remote.macremote-signal.workers.dev`. To run your own: one Cloudflare Worker hosts the iPhone app and the relay. It runs on the free plan; no payment method is needed.
 
 ```bash
 npm run build -w web          # builds the static app into web/out
@@ -167,6 +194,16 @@ npm run doctor
 ```
 
 It checks Node, the config file and its permissions, the helper binary, both permissions (for your terminal and for the running agent), the agent on its port, the launchd service, Tailscale status, HTTPS certificates, `tailscale serve` and remote reachability. Every failure comes with the exact fix.
+
+## Releasing
+
+Push a version tag. GitHub Actions builds the Apple Silicon and Intel apps on macOS and publishes them as a release, and the installer picks up the latest release automatically.
+
+```bash
+git tag v1.1.0 && git push origin v1.1.0
+```
+
+To build the app locally on a Mac: `app/build.sh arm64` (or `x86_64`). The output goes to `app/build/`.
 
 ## Development
 

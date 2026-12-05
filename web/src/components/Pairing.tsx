@@ -13,6 +13,8 @@ export function Pairing() {
   const [host, setHost] = useState("");
   const [token, setToken] = useState("");
   const standalone = typeof window !== "undefined" && (matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone);
+  // A Mac browser (not an iPad, which also reports "Macintosh" but has touch).
+  const isMac = typeof navigator !== "undefined" && /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints < 2;
 
   const paste = async () => {
     setError(null);
@@ -34,15 +36,16 @@ export function Pairing() {
             <Icon name="trackpad" size={42} />
           </div>
           <h1 className="text-[28px] font-bold tracking-tight">Mac Remote</h1>
-          <p className="mt-2 text-[15px] text-fg-2">
-            Run <code className="rounded bg-surface-2 px-1.5 py-0.5 text-[13px]">npm run agent</code> on your Mac, then pair with the QR code it prints.
-          </p>
-          {!standalone && (
-            <p className="mt-3 rounded-xl bg-surface-2 px-3 py-2 text-[13px] text-fg-2">
-              Tip: add this page to your Home Screen first (Share → Add to Home Screen), then pair inside the installed app.
-            </p>
-          )}
+          <p className="mt-2 text-[15px] text-fg-2">Use your iPhone as a trackpad, keyboard and remote for your Mac.</p>
         </div>
+
+        {isMac ? <MacInstall /> : (
+          <ol className="mb-6 space-y-2 rounded-2xl bg-surface-2 p-4 text-[14px] text-fg-2">
+            <li><b className="text-fg">1.</b> On your Mac, install Mac Remote (open this page on the Mac for the one-line installer).</li>
+            {!standalone && <li><b className="text-fg">2.</b> Here in Safari: tap Share → <b className="text-fg">Add to Home Screen</b>, then open Mac Remote from your Home Screen.</li>}
+            <li><b className="text-fg">{standalone ? "2." : "3."}</b> Tap <b className="text-fg">Scan QR code</b> and scan the code shown on your Mac.</li>
+          </ol>
+        )}
 
         {mode === "scan" && <Scanner onResult={(p) => savePairing(p)} onCancel={() => setMode("menu")} />}
 
@@ -78,6 +81,23 @@ export function Pairing() {
 
         {error && <p className="mt-4 text-center text-[14px] text-danger">{error}</p>}
       </div>
+    </div>
+  );
+}
+
+export const INSTALL_COMMAND = "curl -fsSL https://mac-remote.macremote-signal.workers.dev/install.sh | sh";
+
+function MacInstall() {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(INSTALL_COMMAND); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* select manually */ }
+  };
+  return (
+    <div className="mb-6 space-y-3 rounded-2xl bg-surface-2 p-4 text-[14px] text-fg-2">
+      <p><b className="text-fg">Install on this Mac:</b> open Terminal (⌘ Space, type “Terminal”), paste this and press Return.</p>
+      <code className="block select-all break-all rounded-xl bg-bg p-3 font-mono text-[12px] text-fg">{INSTALL_COMMAND}</code>
+      <button type="button" onClick={copy} className="control min-h-11 w-full rounded-xl bg-accent font-semibold text-white">{copied ? "Copied" : "Copy command"}</button>
+      <p>Mac Remote appears in the menu bar and shows QR codes for your iPhone. Free and <a className="text-accent underline" href="https://github.com/ChromaDiv/mac-remote">open source</a>.</p>
     </div>
   );
 }

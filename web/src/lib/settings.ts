@@ -54,6 +54,8 @@ export interface Settings {
   leftHanded: boolean;
   airSensitivity: number;
   sound: boolean;
+  /** Vibrate on clicks (Android only; iOS web apps can't vibrate). */
+  haptics: boolean;
   keepAwake: boolean;
   theme: Theme;
   accent: Accent;
@@ -80,6 +82,7 @@ export const DEFAULT_SETTINGS: Settings = {
   leftHanded: false,
   airSensitivity: 1,
   sound: false,
+  haptics: true,
   keepAwake: true,
   theme: "auto",
   accent: "blue",

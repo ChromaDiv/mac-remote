@@ -1,4 +1,5 @@
 "use client";
+import { deviceName, platform } from "@/lib/device";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MouseButton } from "@macremote/protocol";
 import { GestureEngine, type SwipeDirection } from "@/lib/gestures";
@@ -39,7 +40,7 @@ export function TrackpadPanel() {
             <Icon name="air" size={20} /> Air
           </button>
         </div>
-        {settings.keepAwake && wake === "error" && <p className="px-1 text-[12px] text-fg-2">Couldn’t keep the screen awake. iOS blocks it in Low Power Mode.</p>}
+        {settings.keepAwake && wake === "error" && <p className="px-1 text-[12px] text-fg-2">{platform() === "ios" ? "Couldn’t keep the screen awake. iOS blocks it in Low Power Mode." : "Couldn’t keep the screen awake. Battery Saver may be blocking it."}</p>}
       </div>
     </div>
   );
@@ -353,7 +354,7 @@ function AirSurface() {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 card rounded-[30px] p-6 text-center">
         <Icon name="air" size={36} />
-        <p className="text-[16px] text-fg-2">Air mouse uses your iPhone’s gyroscope to move the pointer.</p>
+        <p className="text-[16px] text-fg-2">Air mouse uses your {deviceName()}’s gyroscope to move the pointer.</p>
         <button type="button" className="pressable control min-h-[52px] rounded-[18px] bg-accent px-6 font-semibold text-white" onClick={request}>Enable motion access</button>
       </div>
     );

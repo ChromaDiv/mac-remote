@@ -1,4 +1,5 @@
 "use client";
+import { canVibrate, deviceName, platform } from "@/lib/device";
 import { useEffect, useState } from "react";
 import { ACCENTS, DEFAULT_SETTINGS, WALLPAPERS, orderedPanels, settingsStore, wallpaperOf, type Accent, type PanelId } from "@/lib/settings";
 import { useStore } from "@/lib/store";
@@ -48,8 +49,9 @@ export function SettingsPanel() {
           <Row label="Left-handed layout"><Toggle value={s.leftHanded} onChange={(v) => set({ leftHanded: v })} /></Row>
           <Row label="Mouse buttons"><Toggle value={s.showMouseButtons} onChange={(v) => set({ showMouseButtons: v })} /></Row>
           <Row label="Scroll strip"><Toggle value={s.showScrollStrip} onChange={(v) => set({ showScrollStrip: v })} /></Row>
-          <Row label="Keep iPhone awake" hint="While the trackpad or presenter is open"><Toggle value={s.keepAwake} onChange={(v) => set({ keepAwake: v })} /></Row>
-          <Row label="Click sounds" hint="Muted by the silent switch"><Toggle value={s.sound} onChange={(v) => set({ sound: v })} /></Row>
+          <Row label={`Keep ${deviceName()} awake`} hint="While the trackpad or presenter is open"><Toggle value={s.keepAwake} onChange={(v) => set({ keepAwake: v })} /></Row>
+          <Row label="Click sounds" hint={platform() === "ios" ? "Muted by the silent switch" : undefined}><Toggle value={s.sound} onChange={(v) => set({ sound: v })} /></Row>
+          {canVibrate() && <Row label="Vibration" hint="Short buzz on clicks"><Toggle value={s.haptics !== false} onChange={(v) => set({ haptics: v })} /></Row>}
         </Card>
       </Section>
 
@@ -121,7 +123,7 @@ export function SettingsPanel() {
           <Row label="Demo mode" hint="Use a simulated Mac">
             <Toggle value={pairing?.host === "mock"} onChange={(v) => savePairing(v ? { host: "mock", token: "mock-token-mock-token-mock" } : null)} />
           </Row>
-          <Row label="Unpair this iPhone">
+          <Row label={`Unpair this ${deviceName()}`}>
             <button type="button" className="control rounded-full bg-surface-2 px-3 py-1.5 text-[13px] font-semibold text-danger" onClick={() => savePairing(null)}>Unpair</button>
           </Row>
         </Card>
@@ -135,7 +137,7 @@ export function SettingsPanel() {
 }
 
 /**
- * What iOS reports about the screen: Home Screen mode, safe areas and the app's height vs the
+ * What the phone reports about the screen: Home Screen mode, safe areas and the app's height vs the
  * screen's. Shown so layout issues on a real iPhone can be diagnosed from one screenshot.
  */
 function useDisplayInfo(): string {

@@ -1,6 +1,6 @@
 # Mac Remote
 
-An iPhone Home Screen web app (PWA) that turns your phone into a trackpad, keyboard, media remote and more for your Mac. The phone talks directly to a small agent on the Mac. No account, VPN or paid service is needed.
+A Home Screen web app (PWA) for iPhone and Android that turns your phone into a trackpad, keyboard, media remote and more for your Mac. The phone talks directly to a small agent on the Mac. No account, VPN or paid service is needed.
 
 The phone reaches the Mac in one of three ways, tried in this order:
 
@@ -30,10 +30,12 @@ curl -fsSL https://mac-remote.macremote-signal.workers.dev/install.sh | sh
 Mac Remote appears in the menu bar and opens a setup window:
 
 1. Click **Allow…** next to Accessibility, and turn on **Mac Remote** in System Settings.
-2. Scan the first QR code with your iPhone's Camera. Safari opens the app: tap Share → **Add to Home Screen**.
+2. Scan the first QR code with your phone's camera.
+   - **iPhone:** Safari opens the app. Tap Share → **Add to Home Screen**.
+   - **Android:** Chrome opens the app. Tap **Install app** (or ⋮ → **Add to Home screen**).
 3. Open **Mac Remote** from your Home Screen, tap **Scan QR code**, and scan the second QR code.
 
-That's it. Mac Remote starts automatically when you log in, and the iPhone app connects whenever you open it.
+That's it. Mac Remote starts automatically when you log in, and the phone app connects whenever you open it.
 
 - **Update:** run the same command again.
 - **Uninstall:** `curl -fsSL https://mac-remote.macremote-signal.workers.dev/install.sh | sh -s -- --uninstall`
@@ -79,7 +81,7 @@ The rest of this README is for developers: building from source, self-hosting th
 
 1. **Pairing has to happen inside the installed app.** On iOS, a Home Screen app has its own storage, separate from Safari. If you scan the agent's QR code with the Camera app, the pairing is saved in Safari, not in the app. So the PWA has its own QR scanner, plus "Paste pairing link" and manual entry. The token travels in the URL `#fragment`, so it never reaches the server or its logs.
 2. **macOS gives permissions to the process that launched the agent.** If you run the agent from a terminal, that terminal app (Terminal, iTerm…) needs Accessibility. When the launchd service runs it, the `node` binary needs it. `npm run doctor` tells you exactly which one, with its path.
-3. **iPhones can't vibrate from a web app.** Feedback is visual (ripples, pressed states) plus an optional WebAudio tick. The tick is silenced by the ring/silent switch.
+3. **iPhones can't vibrate from a web app.** Feedback there is visual (ripples, pressed states) plus an optional WebAudio tick, which the ring/silent switch silences. Android phones also get a short vibration (Settings → Vibration).
 4. **Brightness keys:** a synthesized brightness key is unreliable on Apple Silicon built-in displays. The helper uses DisplayServices instead (loaded at runtime) and falls back to the media key, which external monitors may ignore.
 5. **Volume slider:** media keys only step the volume, so the slider sets an absolute level through CoreAudio. Some outputs, such as HDMI and some USB DACs, have no software volume. On those the slider is replaced by −/+ buttons.
 6. **Keep-awake** uses the Screen Wake Lock API. It works in Home Screen apps from iOS 18.4. On older iOS versions the app says it is unavailable instead of pretending.

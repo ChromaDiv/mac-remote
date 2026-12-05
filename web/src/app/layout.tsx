@@ -9,7 +9,7 @@ const SPLASH: [number, number, number][] = [
 
 export const metadata: Metadata = {
   title: "Mac Remote",
-  description: "Control your Mac from your iPhone",
+  description: "Control your Mac from your iPhone or Android phone",
   manifest: "/manifest.webmanifest",
   applicationName: "Mac Remote",
   // Home Screen app tags are written in <head> below (not appleWebApp), so that there's exactly one

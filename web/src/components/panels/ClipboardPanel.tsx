@@ -1,4 +1,5 @@
 "use client";
+import { deviceName } from "@/lib/device";
 import { useRef, useState } from "react";
 import type { ClipboardData } from "@macremote/protocol";
 import { request } from "@/lib/remote";
@@ -87,7 +88,7 @@ export function ClipboardPanel() {
         const d = await textPromise;
         await navigator.clipboard.writeText(await d.text());
       }
-      toast("Mac clipboard copied to iPhone");
+      toast(`Mac clipboard copied to ${deviceName()}`);
     } catch (e) { fail(e); }
   };
 
@@ -100,19 +101,19 @@ export function ClipboardPanel() {
     try {
       if (mac.imagePng) {
         await navigator.clipboard.write([new ClipboardItem({ "image/png": b64ToBlob(mac.imagePng, "image/png") })]);
-        toast("Image copied to iPhone");
+        toast(`Image copied to ${deviceName()}`);
       } else if (mac.text) {
         await navigator.clipboard.writeText(mac.text);
-        toast("Text copied to iPhone");
+        toast(`Text copied to ${deviceName()}`);
       }
     } catch (e) { fail(e); }
   };
 
   return (
     <PanelScroll>
-      <Section title="iPhone → Mac">
+      <Section title={`${cap(deviceName())} → Mac`}>
         <div className="mb-2 grid grid-cols-2 gap-2">
-          <BigAction icon="send" label="Send iPhone clipboard" onClick={pushPhoneClipboard} disabled={busy} />
+          <BigAction icon="send" label={`Send ${deviceName()} clipboard`} onClick={pushPhoneClipboard} disabled={busy} />
           <BigAction icon="download" label="Send a photo" onClick={() => file.current?.click()} disabled={busy} />
         </div>
         <input ref={file} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void sendImage(f); e.target.value = ""; }} />
@@ -126,9 +127,9 @@ export function ClipboardPanel() {
         </Card>
       </Section>
 
-      <Section title="Mac → iPhone">
+      <Section title={`Mac → ${cap(deviceName())}`}>
         <div className="mb-2 grid grid-cols-2 gap-2">
-          <BigAction icon="copy" label="Copy Mac text to iPhone" onClick={pullText} />
+          <BigAction icon="copy" label={`Copy Mac text to ${deviceName()}`} onClick={pullText} />
           <BigAction icon="eye" label="Preview Mac clipboard" onClick={fetchMac} />
         </div>
         {mac && (
@@ -141,7 +142,7 @@ export function ClipboardPanel() {
             {!mac.text && !mac.imagePng && <p className="mb-2 text-[15px] text-fg-2">The Mac clipboard is empty.</p>}
             {(mac.text || mac.imagePng) && (
               <button type="button" className="pressable control min-h-11 w-full rounded-[14px] bg-accent font-semibold text-white" onClick={copyPreview}>
-                Copy {mac.imagePng ? "image" : "text"} to iPhone
+                Copy {mac.imagePng ? "image" : "text"} to {deviceName()}
               </button>
             )}
           </Card>
@@ -158,3 +159,5 @@ function BigAction({ icon, label, onClick, disabled }: { icon: Parameters<typeof
     </button>
   );
 }
+
+const cap = (w: string) => w[0].toUpperCase() + w.slice(1);

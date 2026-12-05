@@ -4,6 +4,7 @@ import { useStore, createStore } from "@/lib/store";
 import { autoPair, initPairing, pairingStore, parsePairing, savePairing } from "@/lib/pairing";
 import { connect, connStore } from "@/lib/remote";
 import { installLifecycle } from "@/lib/lifecycle";
+import "@/lib/device"; // captures Chrome's install prompt early
 import { ACCENTS, orderedPanels, settingsStore, wallpaperOf, type PanelId } from "@/lib/settings";
 import { Pairing } from "./Pairing";
 import { ConnectionPill, ConnectionBanner } from "./ConnectionPill";

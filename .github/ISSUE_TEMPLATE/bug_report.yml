@@ -1,0 +1,55 @@
+name: 🐛 Bug report
+description: Something isn't working as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this! Please check [Troubleshooting](https://github.com/ChromaDiv/mac-remote/blob/main/docs/troubleshooting.md) first: many problems have a quick fix.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+      placeholder: "When I tap Play in the Media tab, nothing happens in Spotify…"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the Media tab
+        2. Tap Play
+        3. …
+  - type: dropdown
+    id: computer
+    attributes:
+      label: Computer
+      options: [Mac (Apple Silicon), Mac (Intel), Windows 11, Windows 10]
+    validations:
+      required: true
+  - type: input
+    id: os-version
+    attributes:
+      label: Computer OS version
+      placeholder: "macOS 15.2 / Windows 11 24H2"
+  - type: dropdown
+    id: phone
+    attributes:
+      label: Phone
+      options: [iPhone (Home Screen app), iPhone (Safari), Android (installed app), Android (Chrome), Other]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Desk Remote version
+      description: Shown in "About Desk Remote" in the app's menu.
+      placeholder: "1.3.0"
+  - type: textarea
+    id: log
+    attributes:
+      label: Log or screenshots
+      description: Choose "Open Log" in the app's menu and paste the last lines. Please remove anything private.
+      render: text

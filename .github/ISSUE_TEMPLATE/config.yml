@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📖 Troubleshooting guide
+    url: https://github.com/ChromaDiv/mac-remote/blob/main/docs/troubleshooting.md
+    about: Fixes for the most common problems.
+  - name: 🔒 Report a security issue
+    url: https://github.com/ChromaDiv/mac-remote/security/advisories/new
+    about: Please report vulnerabilities privately.

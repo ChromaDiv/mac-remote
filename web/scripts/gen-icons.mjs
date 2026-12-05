@@ -66,14 +66,15 @@ const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); ret
 const mix = (a, b, t) => a + (b - a) * t;
 const over = (c, rgb, a) => { c[0] = mix(c[0], rgb[0], a); c[1] = mix(c[1], rgb[1], a); c[2] = mix(c[2], rgb[2], a); };
 
-// Minimal, modern icon: one white trackpad with a touch point (the app's Trackpad tab symbol) on a
-// plain blue gradient. Made for iOS 18/26's automatic Dark, Tinted and Clear icons, which web apps
-// can't supply themselves: a single bright symbol with strong contrast to a calm background
-// converts cleanly, so there is no sheen or fine detail.
+// Minimal, modern icon: one white trackpad with a blue touch point (the app's Trackpad tab symbol)
+// on a near-black background. Made for iOS 18/26's automatic Dark, Tinted and Clear icons, which
+// web apps can't supply themselves: iOS turns the icon's background to glass by its brightness, so
+// a dark background becomes clear glass and the white symbol stays crisp on it. (A bright
+// background turned milky and hid the symbol.)
 const PAD = { cx: 0.5, cy: 0.5, hw: 0.30, hh: 0.215, r: 0.078 };
 const DOT = { cx: 0.5, cy: 0.5, r: 0.058 };
-const TOP = [74, 158, 255];   // #4a9eff
-const BOTTOM = [0, 92, 230];  // #005ce6
+const TOP = [38, 42, 52];     // #262a34
+const BOTTOM = [10, 11, 15];  // #0a0b0f
 
 /** Colour of the icon at unit coords (u,v), opaque. */
 function shade(u, v) {
@@ -82,16 +83,16 @@ function shade(u, v) {
 
   // Trackpad: a soft shadow below, then a solid white slab with a faint cool shade at the bottom.
   const dShadow = sdRoundRect(u, v, PAD.cx, PAD.cy + 0.025, PAD.hw, PAD.hh, PAD.r);
-  over(c, [0, 40, 140], 0.28 * (1 - smooth(-0.03, 0.06, dShadow)));
+  over(c, [0, 0, 0], 0.35 * (1 - smooth(-0.03, 0.06, dShadow)));
   const dPad = sdRoundRect(u, v, PAD.cx, PAD.cy, PAD.hw, PAD.hh, PAD.r);
   const inPad = 1 - smooth(-0.0015, 0.0015, dPad);
   if (inPad > 0) {
     const tt = clamp((v - (PAD.cy - PAD.hh)) / (2 * PAD.hh), 0, 1);
-    over(c, [mix(255, 232, tt), mix(255, 240, tt), 255], inPad);
+    over(c, [mix(255, 236, tt), mix(255, 238, tt), mix(255, 244, tt)], inPad);
     // The touch point: a dot in the background blue.
     const dDot = Math.hypot(u - DOT.cx, v - DOT.cy) - DOT.r;
     const inDot = 1 - smooth(-0.0015, 0.0015, dDot);
-    over(c, [mix(30, 0, tt), mix(128, 98, tt), 245], inDot * inPad);
+    over(c, [10, 132, 255], inDot * inPad); // the app's blue
   }
   return c;
 }

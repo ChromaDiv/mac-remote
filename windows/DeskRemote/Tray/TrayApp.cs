@@ -38,7 +38,7 @@ namespace DeskRemote
             menu.Items.Add(loginItem);
             menu.Items.Add(new ToolStripMenuItem("Restart Agent", null, (s, e) => agent.Restart()));
             menu.Items.Add(new ToolStripMenuItem("Open Log", null, (s, e) => OpenLog()));
-            menu.Items.Add(new ToolStripMenuItem("About Desk Remote", null, (s, e) => Open("https://github.com/ChromaDiv/mac-remote")));
+            menu.Items.Add(new ToolStripMenuItem("About Desk Remote", null, (s, e) => About()));
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(new ToolStripMenuItem("Quit Desk Remote", null, (s, e) => Quit()));
 
@@ -109,6 +109,13 @@ namespace DeskRemote
             if (string.IsNullOrEmpty(url)) return;
             try { Clipboard.SetText(url); } catch (Exception) { }
             icon.ShowBalloonTip(2000, "Desk Remote", "Pairing link copied. In the phone app, tap “Paste pairing link”.", ToolTipIcon.None);
+        }
+
+        static void About()
+        {
+            var version = System.Diagnostics.FileVersionInfo.GetVersionInfo(typeof(TrayApp).Assembly.Location).ProductVersion;
+            var r = MessageBox.Show($"Desk Remote {version}\nby ChromaDiv\n\nFree and open source. Open the project page?", "About Desk Remote", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+            if (r == DialogResult.Yes) Open("https://github.com/ChromaDiv/mac-remote");
         }
 
         static void OpenLog()

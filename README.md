@@ -1,8 +1,10 @@
 # Desk Remote
 
+*by ChromaDiv*
+
 A Home Screen web app (PWA) for iPhone and Android that turns your phone into a trackpad, keyboard, media remote and more for your **Mac or Windows PC**. The phone talks directly to a small agent on the computer. No account, VPN or paid service is needed.
 
-(The Mac app is still called "Mac Remote"; this README says "Mac" where something is macOS only.)
+(Before version 1.3 the Mac app was called "Mac Remote". The installer replaces it; macOS then asks for Accessibility once more.)
 
 The phone reaches the Mac in one of three ways, tried in this order:
 
@@ -29,15 +31,15 @@ iPhone PWA ◀════════ WebRTC data channels (direct, DTLS) ═�
 curl -fsSL https://mac-remote.macremote-signal.workers.dev/install.sh | sh
 ```
 
-Mac Remote appears in the menu bar and opens a setup window:
+Desk Remote appears in the menu bar and opens a setup window:
 
-1. Click **Allow…** next to Accessibility, and turn on **Mac Remote** in System Settings.
+1. Click **Allow…** next to Accessibility, and turn on **Desk Remote** in System Settings.
 2. Scan the first QR code with your phone's camera.
    - **iPhone:** Safari opens the app. Tap Share → **Add to Home Screen**.
    - **Android:** Chrome opens the app. Tap **Install app** (or ⋮ → **Add to Home screen**).
-3. Open **Mac Remote** from your Home Screen, tap **Scan QR code**, and scan the second QR code.
+3. Open **Desk Remote** from your Home Screen, tap **Scan QR code**, and scan the second QR code.
 
-That's it. Mac Remote starts automatically when you log in, and the phone app connects whenever you open it.
+That's it. Desk Remote starts automatically when you log in, and the phone app connects whenever you open it.
 
 - **Update:** run the same command again.
 - **Uninstall:** `curl -fsSL https://mac-remote.macremote-signal.workers.dev/install.sh | sh -s -- --uninstall`
@@ -59,7 +61,7 @@ On Windows, ⌘ in your shortcuts becomes Ctrl, ⌥ becomes Alt, and the keyboar
 
 ### Signing
 
-There's no paid Apple Developer signature, because the project is free. That's why it installs from Terminal: apps downloaded in a browser are blocked by macOS until they're notarized. After an update, macOS may ask for Accessibility again. If the pointer stops moving, toggle Mac Remote off and on in System Settings → Privacy & Security → Accessibility.
+There's no paid Apple Developer signature, because the project is free. That's why it installs from Terminal: apps downloaded in a browser are blocked by macOS until they're notarized. After an update, macOS may ask for Accessibility again. If the pointer stops moving, toggle Desk Remote off and on in System Settings → Privacy & Security → Accessibility.
 
 The rest of this README is for developers: building from source, self-hosting the relay, and how it works.
 
@@ -72,7 +74,7 @@ The rest of this README is for developers: building from source, self-hosting th
 | `agent/helper/` | Swift helper: mouse/keyboard/media injection, volume, brightness, apps, clipboard, screenshots |
 | `web/` | Next.js App Router + Tailwind v4, static export, PWA (manifest, service worker, icons, splash screens) |
 | `signal/` | Cloudflare Worker: hosts the PWA and relays WebRTC setup through one Durable Object per paired Mac |
-| `app/` | Menu bar app (Swift) that bundles the agent, helper and a Node runtime into `Mac Remote.app`; `app/build.sh` builds it |
+| `app/` | Menu bar app (Swift) that bundles the agent, helper and a Node runtime into `Desk Remote.app`; `app/build.sh` builds it |
 | `windows/` | Windows tray app (C#, .NET Framework 4.8, built into Windows) that is also the input helper (`SendInput`, Core Audio, the media session, the clipboard, screenshots); `windows/build.ps1` bundles it with the agent and a Node runtime |
 | `.github/workflows/` | CI (tests, macOS and Windows app builds with smoke tests) and Release (builds the Apple Silicon, Intel and Windows apps when a `v*` tag is pushed) |
 

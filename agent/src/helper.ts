@@ -87,7 +87,7 @@ export class NativeHelper implements Helper {
         log.info(`Helper ready: Accessibility ${mark(p.accessibility)}, can post input events ${mark(p.postEvents)}, Screen Recording ${mark(p.screenRecording)}`);
         emit({ ev: "helper", ...p });
         if (process.platform === "darwin" && (!p.accessibility || p.postEvents === false)) {
-          log.warn("macOS will ignore mouse and keyboard events: allow Mac Remote in System Settings → Privacy & Security → Accessibility.");
+          log.warn("macOS will ignore mouse and keyboard events: allow Desk Remote in System Settings → Privacy & Security → Accessibility.");
         }
         continue;
       }

@@ -65,7 +65,10 @@ struct SetupView: View {
                 .resizable()
                 .frame(width: 56, height: 56)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Mac Remote").font(.system(size: 22, weight: .bold))
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("Desk Remote").font(.system(size: 22, weight: .bold))
+                    Text("by ChromaDiv").font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
+                }
                 Text("Control this Mac from your iPhone or Android phone").foregroundStyle(.secondary)
             }
             Spacer()
@@ -88,7 +91,7 @@ struct SetupView: View {
                     granted: model.screenRecording, required: false,
                     action: { Permission.screenRecording.request() })
             }
-            Text("In System Settings, turn on the switch next to “Mac Remote”. If it’s on but not working, turn it off and on again.")
+            Text("In System Settings, turn on the switch next to “Desk Remote”. If it’s on but not working, turn it off and on again.")
                 .font(.caption).foregroundStyle(.tertiary)
                 .padding(.top, 4)
         }
@@ -100,7 +103,7 @@ struct SetupView: View {
                 QRTile(image: model.appQR, step: "a",
                        caption: "Scan with your phone’s camera. iPhone: in Safari tap Share → Add to Home Screen. Android: in Chrome tap Install app.")
                 QRTile(image: model.pairQR, step: "b",
-                       caption: "Open Mac Remote from your Home Screen, tap Scan QR code and scan this.")
+                       caption: "Open Desk Remote from your Home Screen, tap Scan QR code and scan this.")
             }
             .frame(maxWidth: .infinity)
             HStack(spacing: 10) {
@@ -266,7 +269,7 @@ final class SetupWindowController: NSWindowController, NSWindowDelegate {
             contentRect: NSRect(x: 0, y: 0, width: 640, height: 600),
             styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
             backing: .buffered, defer: false)
-        window.title = "Mac Remote"
+        window.title = "Desk Remote"
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = true

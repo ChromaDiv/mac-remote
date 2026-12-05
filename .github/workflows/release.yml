@@ -38,8 +38,8 @@ jobs:
         with:
           name: mac
           path: |
-            app/build/MacRemote-arm64.zip
-            app/build/MacRemote-x86_64.zip
+            app/build/DeskRemote-macos-arm64.zip
+            app/build/DeskRemote-macos-x86_64.zip
 
   windows:
     needs: version
@@ -64,7 +64,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: dist, merge-multiple: true }
       - name: Checksums
-        run: cd dist && sha256sum MacRemote-*.zip DeskRemote-*.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
+        run: cd dist && sha256sum DeskRemote-*.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -77,5 +77,5 @@ jobs:
 
           Then open https://mac-remote.macremote-signal.workers.dev on your iPhone or Android phone and scan the QR code shown on the computer.
           NOTES
-          gh release create "v$V" dist/MacRemote-arm64.zip dist/MacRemote-x86_64.zip dist/DeskRemote-windows-x64.zip dist/SHA256SUMS.txt \
+          gh release create "v$V" dist/DeskRemote-macos-arm64.zip dist/DeskRemote-macos-x86_64.zip dist/DeskRemote-windows-x64.zip dist/SHA256SUMS.txt \
             --repo "${{ github.repository }}" --title "Desk Remote $V" --notes-file notes.md --target "${{ github.sha }}"

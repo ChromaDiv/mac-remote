@@ -15,10 +15,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         activity = ProcessInfo.processInfo.beginActivity(
             options: [.userInitiated, .latencyCritical],
-            reason: "Mac Remote relays input from your phone in real time")
+            reason: "Desk Remote relays input from your phone in real time")
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.image = MenuBar.icon(connected: false)
-        statusItem.button?.toolTip = "Mac Remote"
+        statusItem.button?.toolTip = "Desk Remote"
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
@@ -33,7 +33,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let defaults = UserDefaults.standard
         if !defaults.bool(forKey: "launchedBefore") {
             defaults.set(true, forKey: "launchedBefore")
+            defaults.set(true, forKey: "renamedDeskRemote")
             LoginItem.set(true)
+        } else if !defaults.bool(forKey: "renamedDeskRemote") {
+            // Renamed from "Mac Remote.app": point the login item at the app under its new name.
+            defaults.set(true, forKey: "renamedDeskRemote")
+            if SMAppService.mainApp.status != .notRegistered {
+                try? SMAppService.mainApp.unregister()
+                LoginItem.set(true)
+            }
         }
         if !Permission.accessibility.granted || !defaults.bool(forKey: "hasPaired") {
             setup.present()
@@ -69,9 +77,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         menu.addItem(item("Show Log", #selector(showLog), symbol: "doc.text.magnifyingglass"))
         menu.addItem(item("Restart Agent", #selector(restartAgent), symbol: "arrow.clockwise"))
-        menu.addItem(item("About Mac Remote", #selector(about), symbol: "info.circle"))
+        menu.addItem(item("About Desk Remote", #selector(about), symbol: "info.circle"))
         menu.addItem(.separator())
-        menu.addItem(item("Quit Mac Remote", #selector(quit), key: "q"))
+        menu.addItem(item("Quit Desk Remote", #selector(quit), key: "q"))
     }
 
     private func item(_ title: String, _ action: Selector, key: String = "", symbol: String? = nil) -> NSMenuItem {
@@ -88,7 +96,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func quit() { NSApp.terminate(nil) }
 
     @objc private func about() {
-        if let url = URL(string: "https://github.com/ChromaDiv/mac-remote") { NSWorkspace.shared.open(url) }
+        NSApp.activate(ignoringOtherApps: true)
+        let credits = NSMutableAttributedString(string: "by ChromaDiv\n", attributes: [.font: NSFont.systemFont(ofSize: 12, weight: .semibold)])
+        credits.append(NSAttributedString(string: "Free and open source", attributes: [
+            .font: NSFont.systemFont(ofSize: 11),
+            .link: URL(string: "https://github.com/ChromaDiv/mac-remote")!,
+        ]))
+        let center = NSMutableParagraphStyle()
+        center.alignment = .center
+        credits.addAttribute(.paragraphStyle, value: center, range: NSRange(location: 0, length: credits.length))
+        NSApp.orderFrontStandardAboutPanel(options: [.applicationName: "Desk Remote", .credits: credits])
     }
 }
 
@@ -98,7 +115,7 @@ enum MenuBar {
         if !s.running { return "Starting…" }
         if let phone = s.phone { return "Connected: \(phone)" }
         switch s.relay {
-        case .online: return "Ready: open Mac Remote on your phone"
+        case .online: return "Ready: open Desk Remote on your phone"
         case .connecting: return "Connecting…"
         case .offline: return "No internet: use local mode on the same Wi-Fi"
         case .off: return "Ready (local mode only)"
@@ -117,7 +134,7 @@ enum MenuBar {
 
     static func icon(connected: Bool) -> NSImage? {
         let name = connected ? "iphone.radiowaves.left.and.right" : "iphone"
-        let img = NSImage(systemSymbolName: name, accessibilityDescription: "Mac Remote")
+        let img = NSImage(systemSymbolName: name, accessibilityDescription: "Desk Remote")
         img?.isTemplate = true
         return img
     }

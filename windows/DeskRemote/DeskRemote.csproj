@@ -14,9 +14,9 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Version>0.0.0</Version>
     <Product>Desk Remote</Product>
-    <Company>Desk Remote</Company>
+    <Company>ChromaDiv</Company>
     <Description>Desk Remote</Description>
-    <Copyright>MIT License</Copyright>
+    <Copyright>Desk Remote by ChromaDiv. MIT License.</Copyright>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>

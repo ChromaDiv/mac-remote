@@ -43,6 +43,7 @@ export function Pairing() {
             </div>
           </div>
           <h1 className="text-[34px] font-bold leading-tight tracking-[-0.025em]">Desk Remote</h1>
+          <p className="mt-0.5 text-[13px] font-medium text-fg-2">by ChromaDiv</p>
           <p className="mx-auto mt-2 max-w-[300px] text-[17px] leading-snug text-fg-2">Your {deviceName()} becomes a trackpad, keyboard and remote for your Mac or PC.</p>
         </div>
 

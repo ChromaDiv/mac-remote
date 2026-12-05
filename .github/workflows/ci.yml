@@ -27,9 +27,9 @@ jobs:
       - run: app/build.sh arm64 0.0.0-ci
       - name: Smoke test the bundled agent and the built-in helper
         run: |
-          APP="app/build/arm64/Mac Remote.app"
+          APP="app/build/arm64/Desk Remote.app"
           export MACREMOTE_CONFIG="$RUNNER_TEMP/config.json"
-          export MACREMOTE_HELPER="$APP/Contents/MacOS/MacRemote"
+          export MACREMOTE_HELPER="$APP/Contents/MacOS/DeskRemote"
           export MACREMOTE_HELPER_ARGS="--helper"
           export MACREMOTE_WEB="$APP/Contents/Resources/web"
           # The real helper (no --mock): starts, connects to the public relay, prints its events,
@@ -40,7 +40,7 @@ jobs:
           grep -q '"ev":"helper"' events.txt
           grep -q '"status":"online"' events.txt
           grep -q "Helper ready" agent.log
-          "$APP/Contents/MacOS/MacRemote" --helper --check
+          "$APP/Contents/MacOS/DeskRemote" --helper --check
 
   # The Windows app only builds on Windows: compile it and smoke test the helper and the agent.
   windows-app:

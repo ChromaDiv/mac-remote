@@ -1,8 +1,8 @@
 import AppKit
 import ApplicationServices
 
-/// The two macOS permissions Mac Remote uses. Both are granted to the app itself: the agent and the
-/// input helper run as its child processes, so macOS attributes their access to "Mac Remote".
+/// The two macOS permissions Desk Remote uses. Both are granted to the app itself: the agent and the
+/// input helper run as its child processes, so macOS attributes their access to "Desk Remote".
 enum Permission: CaseIterable {
     case accessibility   // required: mouse, keyboard, window titles
     case screenRecording // optional: Screen Peek

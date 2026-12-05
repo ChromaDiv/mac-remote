@@ -27,7 +27,7 @@ async function fetchJson(url: string, token?: string): Promise<{ status: number;
 
 export async function doctor(): Promise<number> {
   failures = 0;
-  console.log(color.bold("\nMac Remote doctor\n"));
+  console.log(color.bold("\nDesk Remote doctor\n"));
 
   // Node
   const major = Number(process.versions.node.split(".")[0]);

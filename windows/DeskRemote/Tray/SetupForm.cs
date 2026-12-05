@@ -42,6 +42,7 @@ namespace DeskRemote
             ShowInTaskbar = true;
 
             var title = new Label { Text = "Desk Remote", Font = new Font("Segoe UI Semibold", 22f), AutoSize = true, Location = new Point(28, 24) };
+            var by = new Label { Text = "by ChromaDiv", Font = new Font("Segoe UI Semibold", 10f), ForeColor = Fg2, AutoSize = true, Location = new Point(28 + title.PreferredWidth + 2, 42) };
             var subtitle = new Label { Text = "Control this PC from your iPhone or Android phone.", ForeColor = Fg2, AutoSize = true, Location = new Point(30, 70) };
 
             dot = new Panel { Size = new Size(10, 10), Location = new Point(32, 108), BackColor = Warn };
@@ -76,7 +77,7 @@ namespace DeskRemote
             login = new CheckBox { Text = "Start Desk Remote when I sign in", AutoSize = true, Location = new Point(26, 606), ForeColor = Fg2, Checked = Settings.StartAtLogin };
             login.CheckedChanged += (s, e) => Settings.StartAtLogin = login.Checked;
 
-            Controls.AddRange(new Control[] { title, subtitle, dot, status, card, copy, rotate, login });
+            Controls.AddRange(new Control[] { title, by, subtitle, dot, status, card, copy, rotate, login });
         }
 
         static Button MakeButton(string text, bool primary)

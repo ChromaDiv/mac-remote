@@ -10,10 +10,22 @@ export interface AgentConfig {
   webUrl: string;
   /** Extra allowed WebSocket origins. Supports one leading wildcard label: https://*.vercel.app */
   allowedOrigins: string[];
+  /**
+   * WebRTC relay origin. Unset means "same as webUrl" (the Cloudflare Worker hosts both);
+   * "off" disables direct connections without Tailscale.
+   */
+  relayUrl?: string;
+  /** Serve the app and accept connections on the local network (local mode). Default true. */
+  lan?: boolean;
 }
 
 export const CONFIG_PATH = process.env.MACREMOTE_CONFIG ?? join(homedir(), ".config", "mac-remote", "config.json");
 export const DEFAULT_PORT = 4949;
+/**
+ * The public Mac Remote app and relay (Cloudflare free plan). Used when no --web-url is set, so a
+ * new install works with no configuration. Self-hosters point --web-url at their own Worker.
+ */
+export const DEFAULT_WEB_URL = "https://mac-remote.macremote-signal.workers.dev";
 const DEV_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"];
 
 export function newToken(): string {
@@ -33,8 +45,10 @@ export function loadConfig(): { config: AgentConfig; created: boolean } {
   const config: AgentConfig = {
     token: typeof raw.token === "string" && raw.token.length >= 32 ? raw.token : "",
     port: typeof raw.port === "number" ? raw.port : DEFAULT_PORT,
-    webUrl: typeof raw.webUrl === "string" ? raw.webUrl.replace(/\/+$/, "") : "",
+    webUrl: typeof raw.webUrl === "string" && raw.webUrl ? raw.webUrl.replace(/\/+$/, "") : DEFAULT_WEB_URL,
     allowedOrigins: Array.isArray(raw.allowedOrigins) ? raw.allowedOrigins.filter((o) => typeof o === "string") : [],
+    ...(typeof raw.relayUrl === "string" ? { relayUrl: raw.relayUrl.replace(/\/+$/, "") } : {}),
+    ...(typeof raw.lan === "boolean" ? { lan: raw.lan } : {}),
   };
   if (!config.token) {
     config.token = newToken();
@@ -46,7 +60,10 @@ export function loadConfig(): { config: AgentConfig; created: boolean } {
 
 export function saveConfig(config: AgentConfig): void {
   mkdirSync(dirname(CONFIG_PATH), { recursive: true, mode: 0o700 });
-  writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2) + "\n", { mode: 0o600 });
+  // Don't pin the default URL in the file, so installs follow it if it ever moves.
+  const { webUrl, ...rest } = config;
+  const stored = webUrl === DEFAULT_WEB_URL ? { ...rest, webUrl: "" } : config;
+  writeFileSync(CONFIG_PATH, JSON.stringify(stored, null, 2) + "\n", { mode: 0o600 });
   chmodSync(CONFIG_PATH, 0o600);
 }
 
@@ -77,9 +94,49 @@ export function originAllowed(origin: string | undefined, allowed: string[]): bo
   return false;
 }
 
-export function pairingUrl(config: AgentConfig, host: string): string {
+/** The relay to use for WebRTC, or null when direct connections are off or no https origin is known. */
+export function relayOrigin(config: AgentConfig): string | null {
+  const raw = config.relayUrl ?? config.webUrl;
+  if (!raw || raw === "off") return null;
+  try {
+    const u = new URL(raw);
+    if (u.protocol === "https:" || (u.protocol === "http:" && /^(localhost|127\.0\.0\.1)$/.test(u.hostname))) return u.origin;
+  } catch { /* invalid: doctor reports it */ }
+  return null;
+}
+
+export interface PairingExtras {
+  /** WebRTC relay origin. */
+  relay?: string | null;
+  /** Local-network address of the app served by this Mac, e.g. "Johns-MacBook.local:4950". */
+  lan?: string | null;
+}
+
+/**
+ * The link the phone opens or scans. `host` is the Tailscale name; it is left out when Tailscale
+ * isn't set up and another path exists.
+ */
+export function pairingUrl(config: AgentConfig, host: string, extras: PairingExtras = {}): string {
   const base = config.webUrl || "http://localhost:3000";
-  const params = new URLSearchParams({ h: host, t: config.token });
-  // Fragment, not query: browsers never send it to the server, so the token stays out of Vercel logs.
+  const params = new URLSearchParams({ t: config.token });
+  const viaLocalhost = host.startsWith("ws://localhost") || host.startsWith("ws://127.");
+  if (host && !(viaLocalhost && (extras.relay || extras.lan))) params.set("h", host);
+  if (extras.relay) params.set("s", extras.relay);
+  if (extras.lan) params.set("l", extras.lan);
+  // Fragment, not query: browsers never send it to the server, so the token stays out of server logs.
   return `${base}/#pair&${params.toString()}`;
+}
+
+/**
+ * Origins allowed to open the WebSocket on the local-network listener: the app as served by this
+ * Mac, addressed by its .local name or a private IPv4 address. (The token is still required.)
+ */
+export function lanOriginAllowed(origin: string | undefined, lanName: string, port: number): boolean {
+  if (!origin) return false;
+  let u: URL;
+  try { u = new URL(origin); } catch { return false; }
+  if (u.protocol !== "http:" || u.port !== String(port)) return false;
+  const h = u.hostname.toLowerCase();
+  if (h === lanName.toLowerCase()) return true;
+  return /^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/.test(h);
 }

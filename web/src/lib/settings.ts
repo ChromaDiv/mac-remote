@@ -27,7 +27,24 @@ export interface Snippet {
 
 export type Theme = "auto" | "light" | "dark";
 export type Accent = "blue" | "indigo" | "purple" | "pink" | "orange" | "green" | "teal";
-export type Wallpaper = "none" | "aurora" | "sunset" | "ocean" | "graphite";
+export type Wallpaper = "graphite" | "dune" | "ember" | "forest" | "lagoon" | "glacier" | "silk" | "sunrise";
+
+/** Background themes, made to sit behind the glass. Each has a dark and a light version. */
+export const WALLPAPERS: { id: Wallpaper; label: string }[] = [
+  { id: "graphite", label: "Graphite" },
+  { id: "dune", label: "Dune" },
+  { id: "ember", label: "Ember" },
+  { id: "forest", label: "Forest" },
+  { id: "lagoon", label: "Lagoon" },
+  { id: "glacier", label: "Glacier" },
+  { id: "silk", label: "Silk" },
+  { id: "sunrise", label: "Sunrise" },
+];
+
+/** The saved wallpaper, or the default for values from older versions (none, aurora…). */
+export function wallpaperOf(s: Pick<Settings, "wallpaper">): Wallpaper {
+  return WALLPAPERS.some((w) => w.id === s.wallpaper) ? s.wallpaper : "graphite";
+}
 
 export interface Settings {
   sensitivity: number;
@@ -41,6 +58,8 @@ export interface Settings {
   theme: Theme;
   accent: Accent;
   wallpaper: Wallpaper;
+  /** Three fingers: MacBook swipes (Spaces, Mission Control) or drag. */
+  threeFinger: "swipe" | "drag";
   panelOrder: PanelId[];
   hiddenPanels: PanelId[];
   showMouseButtons: boolean;
@@ -64,7 +83,8 @@ export const DEFAULT_SETTINGS: Settings = {
   keepAwake: true,
   theme: "auto",
   accent: "blue",
-  wallpaper: "none",
+  wallpaper: "graphite",
+  threeFinger: "swipe",
   panelOrder: ALL_PANELS,
   hiddenPanels: [],
   showMouseButtons: true,

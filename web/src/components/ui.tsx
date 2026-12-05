@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { feedback, unlockAudio } from "@/lib/feedback";
+import { GlassSurface } from "./glassyui/glass-surface";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 export { cx };
@@ -93,7 +95,7 @@ export function Key({ children, className, wide, accent, active, ...p }: Pressab
       {...p}
       active={active}
       className={cx(
-        "min-h-11 min-w-11 rounded-xl px-3 text-[15px] font-medium shadow-[var(--shadow)] flex items-center justify-center gap-1",
+        "min-h-11 min-w-11 rounded-[14px] px-3 text-[17px] font-medium tracking-[-0.01em] flex items-center justify-center gap-1.5",
         active ? "bg-accent text-white" : accent ? "bg-accent text-white" : "bg-surface text-fg",
         wide && "flex-1",
         className,
@@ -109,7 +111,7 @@ export function Section({ title, children, right, className }: { title?: string;
     <section className={cx("mb-5", className)}>
       {(title || right) && (
         <div className="mb-2 flex items-center justify-between px-1">
-          {title && <h2 className="text-[13px] font-semibold uppercase tracking-wide text-fg-2">{title}</h2>}
+          {title && <h2 className="text-[13px] font-normal uppercase tracking-[0.02em] text-fg-2">{title}</h2>}
           {right}
         </div>
       )}
@@ -119,15 +121,15 @@ export function Section({ title, children, right, className }: { title?: string;
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("rounded-2xl bg-surface shadow-[var(--shadow)]", className)}>{children}</div>;
+  return <GlassSurface preset="standard" className={cx("rounded-[24px]", className)}>{children}</GlassSurface>;
 }
 
 export function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-12 items-center justify-between gap-3 border-b border-line px-4 py-2 last:border-b-0">
+    <div className="flex min-h-[52px] items-center justify-between gap-3 border-b border-line px-4 py-2 last:border-b-0">
       <div className="min-w-0">
-        <div className="text-[15px]">{label}</div>
-        {hint && <div className="text-[12px] text-fg-2">{hint}</div>}
+        <div className="text-[17px] leading-tight tracking-[-0.01em]">{label}</div>
+        {hint && <div className="mt-0.5 text-[13px] leading-snug text-fg-2">{hint}</div>}
       </div>
       <div className="shrink-0">{children}</div>
     </div>
@@ -149,15 +151,17 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
   );
 }
 
-export function Slider({ value, min, max, step = 1, onChange, onCommit, className, label }: {
+export function Slider({ value, min, max, step = 1, onChange, onCommit, className, label, fat }: {
   value: number; min: number; max: number; step?: number; onChange: (v: number) => void; onCommit?: (v: number) => void; className?: string; label?: string;
+  /** Control Center style: a tall bar that fills. */
+  fat?: boolean;
 }) {
   const fill = ((value - min) / (max - min)) * 100;
   return (
     <input
       type="range"
       aria-label={label}
-      className={cx("control w-full", className)}
+      className={cx("control w-full", fat && "fat", className)}
       style={{ "--fill": `${fill}%` } as CSSProperties}
       min={min}
       max={max}
@@ -171,13 +175,13 @@ export function Slider({ value, min, max, step = 1, onChange, onCommit, classNam
 
 export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
-    <div className="control flex rounded-[10px] bg-surface-2 p-[2px]">
+    <div className="control flex rounded-[12px] bg-surface-2 p-[3px] shadow-[inset_0_0_0_0.5px_var(--hairline)]">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => { feedback("tick"); onChange(o.value); }}
-          className={cx("min-h-8 flex-1 rounded-[8px] px-3 text-[13px] font-medium transition-all", value === o.value ? "bg-surface shadow-[var(--shadow)]" : "text-fg-2")}
+          className={cx("min-h-8 flex-1 rounded-[9px] px-3 text-[13px] font-semibold transition-all duration-200", value === o.value ? "bg-surface text-fg shadow-[var(--shadow)]" : "text-fg-2")}
         >
           {o.label}
         </button>
@@ -187,21 +191,24 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
 }
 
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title?: string; children: ReactNode }) {
-  if (!open) return null;
-  return (
+  if (!open || typeof document === "undefined") return null;
+  // Rendered at the top of the page: a sheet opened from inside the header or a panel must still
+  // cover the floating tab bar.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true">
-      <div className="fade-in absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="sheet-in safe-bottom relative w-full max-w-lg rounded-t-3xl bg-surface px-4 pb-4 pt-2 shadow-2xl">
-        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-surface-3" />
-        {title && <h3 className="mb-3 text-center text-[17px] font-semibold">{title}</h3>}
+      <div className="fade-in absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={onClose} />
+      <GlassSurface preset="prominent" className="sheet-in relative mb-[max(env(safe-area-inset-bottom),8px)] w-[calc(100%-16px)] max-w-lg rounded-[36px] px-4 pb-4 pt-2">
+        <div className="mx-auto mb-3 h-[5px] w-9 rounded-full bg-fg-2/40" />
+        {title && <h3 className="mb-4 text-center text-[17px] font-semibold">{title}</h3>}
         {children}
-      </div>
-    </div>
+      </GlassSurface>
+    </div>,
+    document.body,
   );
 }
 
 export function PanelScroll({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("scroll-y panel-in h-full px-4 pb-6 pt-2", className)}>{children}</div>;
+  return <div className={cx("scroll-y panel-in h-full px-4 pt-3 pb-[calc(var(--tabbar-space)+16px)]", className)}>{children}</div>;
 }
 
 let toastSet: ((m: string | null) => void) | null = null;
@@ -220,7 +227,7 @@ export function ToastHost() {
   if (!msg) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+56px)] z-[60] flex justify-center px-6">
-      <div className="fade-in glass rounded-full px-4 py-2 text-[14px] font-medium shadow-lg">{msg}</div>
+      <div className="fade-in glass-float rounded-full px-4 py-2.5 text-[15px] font-semibold">{msg}</div>
     </div>
   );
 }

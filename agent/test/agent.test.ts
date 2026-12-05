@@ -5,7 +5,11 @@ import { AgentServer } from "../src/server";
 import { MockHelper } from "../src/helper";
 import { CommandQueue } from "../src/queue";
 import { AuthGuard, TokenBucket } from "../src/ratelimit";
-import { originAllowed, pairingUrl } from "../src/config";
+import { lanOriginAllowed, originAllowed, pairingUrl, relayOrigin } from "../src/config";
+import { startStaticServer } from "../src/static";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { buildAppScript, parseTrack } from "../src/scripts";
 
 describe("CommandQueue backpressure", () => {
@@ -93,6 +97,72 @@ describe("origins and pairing", () => {
     const url = pairingUrl({ token: "T".repeat(43), port: 1, webUrl: "https://r.vercel.app", allowedOrigins: [] }, "mac.tail1.ts.net");
     expect(url.startsWith("https://r.vercel.app/#pair&")).toBe(true);
     expect(new URL(url).search).toBe("");
+  });
+  it("adds the relay and local address, and drops a localhost-only host when another path exists", () => {
+    const cfg = { token: "T".repeat(43), port: 4949, webUrl: "https://remote.example.dev", allowedOrigins: [] };
+    const url = pairingUrl(cfg, "ws://localhost:4949", { relay: relayOrigin(cfg), lan: "Mac.local:4950" });
+    const params = new URLSearchParams(new URL(url).hash.replace(/^#pair&/, ""));
+    expect(params.get("s")).toBe("https://remote.example.dev");
+    expect(params.get("l")).toBe("Mac.local:4950");
+    expect(params.has("h")).toBe(false);
+    // Tailscale name is kept alongside.
+    const ts = new URLSearchParams(new URL(pairingUrl(cfg, "mac.tail1.ts.net", { relay: relayOrigin(cfg) })).hash.replace(/^#pair&/, ""));
+    expect(ts.get("h")).toBe("mac.tail1.ts.net");
+  });
+  it("only uses an https relay, and can be turned off", () => {
+    const base = { token: "T".repeat(43), port: 1, allowedOrigins: [] };
+    expect(relayOrigin({ ...base, webUrl: "https://a.example.dev/" })).toBe("https://a.example.dev");
+    expect(relayOrigin({ ...base, webUrl: "http://a.example.dev" })).toBeNull();
+    expect(relayOrigin({ ...base, webUrl: "https://a.example.dev", relayUrl: "off" })).toBeNull();
+    expect(relayOrigin({ ...base, webUrl: "", relayUrl: "https://relay.example.dev" })).toBe("https://relay.example.dev");
+    expect(relayOrigin({ ...base, webUrl: "" })).toBeNull();
+  });
+  it("local mode accepts the Mac's own page only", () => {
+    expect(lanOriginAllowed("http://Johns-MacBook.local:4950", "johns-macbook.local", 4950)).toBe(true);
+    expect(lanOriginAllowed("http://192.168.1.20:4950", "m.local", 4950)).toBe(true);
+    expect(lanOriginAllowed("http://10.0.0.5:4950", "m.local", 4950)).toBe(true);
+    expect(lanOriginAllowed("http://172.20.1.1:4950", "m.local", 4950)).toBe(true);
+    expect(lanOriginAllowed("http://evil.example:4950", "m.local", 4950)).toBe(false);
+    expect(lanOriginAllowed("http://192.168.1.20:80", "m.local", 4950)).toBe(false);
+    expect(lanOriginAllowed("https://192.168.1.20:4950", "m.local", 4950)).toBe(false);
+    expect(lanOriginAllowed("http://8.8.8.8:4950", "m.local", 4950)).toBe(false);
+    expect(lanOriginAllowed(undefined, "m.local", 4950)).toBe(false);
+  });
+});
+
+describe("static server", () => {
+  const root = mkdtempSync(join(tmpdir(), "mr-web-"));
+  writeFileSync(join(root, "index.html"), "<!doctype html>app");
+  const auto = { owner: async () => "me@example.com", pairing: { host: "mac.tail1.ts.net", token: "T".repeat(43) } };
+
+  it("only trusts the Tailscale identity header from loopback", async () => {
+    const srv = (await startStaticServer(0, root, auto, { upgrade: () => {}, originAllowed: () => false }))!;
+    const port = (srv.address() as { port: number }).port;
+    try {
+      // From loopback (as tailscale serve connects): allowed for the owner.
+      const ok = await fetch(`http://127.0.0.1:${port}/api/pair`, { headers: { "tailscale-user-login": "me@example.com" } });
+      expect(ok.status).toBe(200);
+      // From the local network, the same header is ignored.
+      const lanIp = Object.values((await import("node:os")).networkInterfaces()).flat()
+        .find((i) => i && i.family === "IPv4" && !i.internal)?.address;
+      if (lanIp) {
+        const res = await fetch(`http://${lanIp}:${port}/api/pair`, { headers: { "tailscale-user-login": "me@example.com" } });
+        expect(res.status).toBe(403);
+      }
+    } finally {
+      srv.close();
+    }
+  });
+
+  it("sets a CSP that lets the local-mode page reach its own socket", async () => {
+    const srv = (await startStaticServer(0, root, undefined, { upgrade: () => {}, originAllowed: () => false }))!;
+    const port = (srv.address() as { port: number }).port;
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/`);
+      expect(res.headers.get("content-security-policy")).toContain(`ws://127.0.0.1:${port}`);
+    } finally {
+      srv.close();
+    }
   });
 });
 
@@ -227,4 +297,36 @@ describe("AgentServer", () => {
     expect(await closed(ws)).toBe(CLOSE.HEARTBEAT_TIMEOUT);
     expect(helper.log.at(-1)).toEqual({ c: "releaseAll" });
   }, 10_000);
+});
+
+describe("local mode", () => {
+  it("accepts the app's socket on the web port and rejects other origins", async () => {
+    const root = mkdtempSync(join(tmpdir(), "mr-web-"));
+    writeFileSync(join(root, "index.html"), "<!doctype html>app");
+    const helper = new MockHelper({ quiet: true });
+    const server = new AgentServer({ port: 0, token: TOKEN, origins: [], helper, publicHost: "mac", runScript: async () => "" });
+    await server.listen();
+    let webPort = 0;
+    const web = (await startStaticServer(0, root, undefined, {
+      upgrade: (req, socket, head) => server.handleUpgrade(req, socket, head),
+      originAllowed: (o) => lanOriginAllowed(o, "test-mac.local", webPort),
+    }))!;
+    webPort = (web.address() as { port: number }).port;
+    try {
+      const bad = new WebSocket(`ws://127.0.0.1:${webPort}/ws`, { origin: "http://evil.example" });
+      await expect(new Promise((res, rej) => { bad.on("open", res); bad.on("error", rej); })).rejects.toThrow(/403/);
+
+      const ws = new WebSocket(`ws://127.0.0.1:${webPort}/ws`, { origin: `http://test-mac.local:${webPort}` });
+      await new Promise((r) => ws.on("open", r));
+      ws.send(JSON.stringify({ t: "hello", token: TOKEN, v: 1 }));
+      expect((await nextMsg(ws)).t).toBe("welcome");
+      ws.send(JSON.stringify({ t: "media", k: "play" }));
+      await tick(50);
+      expect(helper.log).toContainEqual({ c: "media", k: "play" });
+      ws.close();
+    } finally {
+      web.close();
+      await server.close();
+    }
+  });
 });

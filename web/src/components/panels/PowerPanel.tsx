@@ -34,28 +34,28 @@ export function PowerPanel() {
           <Pressable
             key={x.a}
             onPress={() => (x.confirm ? setPending(x) : run(x.a, x.label))}
-            className={cx("flex min-h-28 flex-col items-center justify-center gap-2 rounded-3xl bg-surface shadow-[var(--shadow)]", x.danger && "text-danger")}
+            className={cx("flex min-h-28 flex-col items-center justify-center gap-2 rounded-[28px] bg-surface", x.danger && "text-danger")}
           >
             <Icon name={x.icon} size={30} />
-            <span className="text-[15px] font-semibold">{x.label}</span>
+            <span className="text-[16px] font-semibold">{x.label}</span>
           </Pressable>
         ))}
       </div>
-      <p className="mt-4 px-1 text-[12px] text-fg-2">Restart and shut down ask macOS through System Events; the first time, macOS asks you to allow the agent to control it.</p>
+      <p className="mt-4 px-1 text-[13px] text-fg-2">Restart and shut down ask macOS through System Events; the first time, macOS asks you to allow the agent to control it.</p>
 
       <Sheet open={!!pending} onClose={() => setPending(null)} title={pending?.label}>
         {pending && (
           <>
-            <p className="mb-4 text-center text-[15px] text-fg-2">{pending.confirm}</p>
+            <p className="mb-4 text-center text-[16px] text-fg-2">{pending.confirm}</p>
             <div className="space-y-2">
               <button
                 type="button"
-                className={cx("control min-h-12 w-full rounded-2xl font-semibold text-white", pending.danger ? "bg-danger" : "bg-accent")}
+                className={cx("pressable control min-h-12 w-full rounded-[20px] font-semibold text-white", pending.danger ? "bg-danger" : "bg-accent")}
                 onClick={() => { void run(pending.a, pending.label); setPending(null); }}
               >
                 {pending.label}
               </button>
-              <button type="button" className="control min-h-12 w-full rounded-2xl bg-surface-2 font-semibold" onClick={() => setPending(null)}>Cancel</button>
+              <button type="button" className="pressable control min-h-12 w-full rounded-[20px] bg-surface-2 font-semibold" onClick={() => setPending(null)}>Cancel</button>
             </div>
           </>
         )}

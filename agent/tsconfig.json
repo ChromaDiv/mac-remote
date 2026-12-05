@@ -1,5 +1,7 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": { "types": ["node"], "lib": ["ES2022"] },
-  "include": ["src", "test"]
+  "include": ["src", "test"],
+  // The WebRTC end-to-end test also compiles the web app's browser code: see tsconfig.e2e.json.
+  "exclude": ["test/rtc.e2e.test.ts"]
 }

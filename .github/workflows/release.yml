@@ -1,0 +1,41 @@
+name: Release
+# Push a tag like v1.1.0 to build Mac Remote for Apple Silicon and Intel and publish a GitHub
+# Release. The one-line installer always downloads the latest release.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version: { description: "Version (e.g. 1.1.0)", required: true }
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build -w web
+      - name: Version
+        id: v
+        run: |
+          V="${{ github.event.inputs.version }}"
+          [ -n "$V" ] || V="${GITHUB_REF_NAME#v}"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+      - run: app/build.sh arm64 "${{ steps.v.outputs.version }}"
+      - run: app/build.sh x86_64 "${{ steps.v.outputs.version }}"
+      - name: Checksums
+        run: cd app/build && shasum -a 256 MacRemote-*.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ steps.v.outputs.version }}"
+          gh release create "$TAG" app/build/MacRemote-arm64.zip app/build/MacRemote-x86_64.zip app/build/SHA256SUMS.txt \
+            --title "Mac Remote ${{ steps.v.outputs.version }}" \
+            --notes "Install: \`curl -fsSL https://mac-remote.macremote-signal.workers.dev/install.sh | sh\`" \
+            --target "${{ github.sha }}"

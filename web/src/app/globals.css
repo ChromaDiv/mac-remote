@@ -2,39 +2,83 @@
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/*
+ * Design language: an iOS 26 "Liquid Glass" inspired remote.
+ * - Layered surfaces with hairline borders and a soft top highlight, so controls read as objects.
+ * - Buttons are keycaps: a subtle vertical gradient that physically sinks when pressed.
+ * - The accent color glows faintly behind the app and under the fingers on the trackpad.
+ */
 :root {
   --accent: #0a84ff;
-  --bg: #f2f2f7;
+  --bg: #eef0f5;
   --surface: #ffffff;
-  --surface-2: #e9e9ef;
-  --surface-3: #dcdce3;
-  --text: #111114;
-  --text-2: #6c6c74;
-  --border: rgba(0, 0, 0, 0.08);
-  --pad: #ffffff;
-  --pad-line: rgba(0, 0, 0, 0.06);
-  --bar: rgba(249, 249, 252, 0.82);
+  --surface-2: #e5e7ee;
+  --surface-3: #d3d6df;
+  --text: #0d0f14;
+  --text-2: #6a6f7d;
+  --border: rgba(15, 20, 40, 0.08);
+  --hairline: rgba(15, 20, 40, 0.09);
+  --highlight: rgba(255, 255, 255, 0.9);
+  --key-top: #ffffff;
+  --key-bottom: #f3f4f8;
+  --key-pressed: #e7e9ef;
+  --key-glass: rgba(255, 255, 255, 0.58);
+  --key-glass-pressed: rgba(255, 255, 255, 0.85);
+  --key-sheen: rgba(255, 255, 255, 0.5);
+  --key-rim: rgba(255, 255, 255, 0.7);
+  --key-rim-top: rgba(255, 255, 255, 0.95);
+  --key-rim-bottom: rgba(15, 20, 40, 0.08);
+  --pad-top: #ffffff;
+  --pad-bottom: #f1f3f8;
+  --pad-line: rgba(15, 20, 40, 0.05);
+  --bar: rgba(248, 249, 252, 0.86);
+  --glass-edge: rgba(255, 255, 255, 0.75);
+  --tabbar-bg: rgba(249, 249, 249, 0.94);
+  --tabbar-solid: #f9f9f9;
+  --tabbar-line: rgba(0, 0, 0, 0.3);
+  --tab-inactive: #8e8e93;
   --danger: #ff3b30;
   --ok: #34c759;
   --warn: #ff9f0a;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 14px rgba(0, 0, 0, 0.05);
+  --glow-strength: 14%;
+  --shadow: 0 0 0 0.5px var(--hairline), 0 1px 1px rgba(15, 20, 40, 0.04), 0 6px 16px -8px rgba(15, 20, 40, 0.16);
+  --shadow-lg: 0 0 0 0.5px var(--hairline), 0 12px 32px -12px rgba(15, 20, 40, 0.28);
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --bg: #000000;
-  --surface: #1c1c1e;
-  --surface-2: #2c2c2e;
-  --surface-3: #3a3a3c;
-  --text: #f5f5f7;
-  --text-2: #98989f;
-  --border: rgba(255, 255, 255, 0.09);
-  --pad: #141416;
-  --pad-line: rgba(255, 255, 255, 0.05);
-  --bar: rgba(18, 18, 20, 0.82);
+  --bg: #060709;
+  --surface: #16181d;
+  --surface-2: #1f2229;
+  --surface-3: #2c3039;
+  --text: #f4f5f8;
+  --text-2: #8b91a0;
+  --border: rgba(255, 255, 255, 0.07);
+  --hairline: rgba(255, 255, 255, 0.08);
+  --highlight: rgba(255, 255, 255, 0.07);
+  --key-top: #24272f;
+  --key-bottom: #1b1d23;
+  --key-pressed: #2d313a;
+  --key-glass: rgba(255, 255, 255, 0.07);
+  --key-glass-pressed: rgba(255, 255, 255, 0.16);
+  --key-sheen: rgba(255, 255, 255, 0.06);
+  --key-rim: rgba(255, 255, 255, 0.1);
+  --key-rim-top: rgba(255, 255, 255, 0.22);
+  --key-rim-bottom: rgba(0, 0, 0, 0.35);
+  --pad-top: #191b21;
+  --pad-bottom: #111317;
+  --pad-line: rgba(255, 255, 255, 0.035);
+  --bar: rgba(16, 17, 21, 0.86);
+  --glass-edge: rgba(255, 255, 255, 0.1);
+  --tabbar-bg: rgba(22, 22, 24, 0.94);
+  --tabbar-solid: #161618;
+  --tabbar-line: rgba(255, 255, 255, 0.16);
+  --tab-inactive: #8e8e93;
   --danger: #ff453a;
   --ok: #30d158;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --glow-strength: 22%;
+  --shadow: 0 0 0 0.5px var(--hairline), inset 0 1px 0 var(--highlight), 0 8px 20px -10px rgba(0, 0, 0, 0.7);
+  --shadow-lg: 0 0 0 0.5px var(--hairline), inset 0 1px 0 var(--highlight), 0 16px 40px -14px rgba(0, 0, 0, 0.85);
   color-scheme: dark;
 }
 
@@ -51,6 +95,7 @@
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  --font-rounded: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif;
 }
 
 html,
@@ -64,12 +109,25 @@ body {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Underneath the app, the page is the tab bar's color: if iOS ever leaves a strip below the app
+   (Home Screen web apps can be a little shorter than the screen), it reads as part of the bar. */
+html {
+  background: var(--tabbar-solid);
 }
 
 body {
   position: fixed;
   inset: 0;
   touch-action: manipulation; /* no double-tap zoom, no 300ms delay */
+}
+
+
+/* The app background: clean and solid, edge to edge (the status bar sits on it in the Home Screen app). */
+.app-bg {
+  background: var(--bg);
 }
 
 /* Control surfaces: no selection, no callouts, no browser gestures. */
@@ -95,52 +153,298 @@ textarea,
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
+.scroll-y::-webkit-scrollbar { display: none; }
 
 .safe-top { padding-top: env(safe-area-inset-top); }
+/* The Home Screen app sits below an opaque status bar (see layout.tsx), so the top inset is 0 there:
+   give the large title a little room from it. */
+@media (display-mode: standalone) {
+  .safe-top { padding-top: max(env(safe-area-inset-top), 4px); }
+}
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
 .safe-x { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 
-.glass {
-  background: var(--bar);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
+/*
+ * The tab bar is docked to the bottom edge and its background runs under the home indicator, so the
+ * Home Screen app is filled to the bottom of the screen. Content scrolls under it but never hides behind it.
+ */
+:root {
+  --tabbar-h: 62px;
+  /* The capsule floats just above the home indicator (12 px from the edge without one). */
+  --tabbar-gap: max(calc(env(safe-area-inset-bottom) - 6px), 12px);
+  --tabbar-space: calc(var(--tabbar-h) + var(--tabbar-gap) + 8px);
 }
 
+/* The selected tab's glass bubble: lighter glass that slides between tabs on a spring. */
+.tab-bubble {
+  background: var(--bubble-bg);
+  box-shadow: inset 0 1px 0 var(--key-rim-top), inset 0 0 0 0.5px var(--key-rim), 0 4px 14px -6px rgba(0, 0, 0, 0.35);
+  transition: transform 480ms cubic-bezier(0.25, 1.35, 0.4, 1);
+}
+:root { --bubble-bg: rgba(255, 255, 255, 0.75); }
+[data-theme="dark"] { --bubble-bg: rgba(255, 255, 255, 0.13); }
+@media (prefers-reduced-motion: reduce) { .tab-bubble { transition: none; } }
+
+/* The iOS tab bar: system chrome material with a hairline separator. */
+.tabbar {
+  position: absolute;
+  background: var(--tabbar-bg);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: inset 0 0.5px 0 var(--tabbar-line);
+}
+/* The bar's color continues past its bottom edge, so nothing else ever shows below it. */
+.tabbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 200px;
+  background: var(--tabbar-solid);
+  pointer-events: none;
+}
+
+/* Liquid glass: blurred, saturated, with a bright rim and an inner highlight. */
+.glass {
+  background: var(--bar);
+  -webkit-backdrop-filter: saturate(190%) blur(24px);
+  backdrop-filter: saturate(190%) blur(24px);
+}
+.glass-float {
+  background: var(--bar);
+  -webkit-backdrop-filter: saturate(200%) blur(28px);
+  backdrop-filter: saturate(200%) blur(28px);
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-edge),
+    inset 0 1px 0 var(--glass-edge),
+    0 10px 30px -10px rgba(0, 0, 0, 0.35),
+    0 2px 6px -2px rgba(0, 0, 0, 0.12);
+}
+
+/* ---------------------------------------------------------------- pressables / keycaps */
+
 .pressable {
-  transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 120ms, opacity 120ms;
+  transition: transform 160ms cubic-bezier(0.25, 1.4, 0.4, 1), background-color 140ms, box-shadow 140ms, opacity 120ms, filter 140ms;
   will-change: transform;
 }
 .pressable[data-pressed="true"] {
-  transform: scale(0.94);
-  filter: brightness(0.92);
-}
-[data-theme="dark"] .pressable[data-pressed="true"] {
-  filter: brightness(1.25);
+  transform: scale(0.95);
+  transition-duration: 60ms;
 }
 
+/*
+ * Plain surface buttons are glass keys, in Glassy UI's material language: a translucent tint over
+ * the backdrop, a bright rim catching light at the top, a darker one below. No backdrop blur per key
+ * (the keyboard has ~40), so it stays smooth on iPhone; the big surfaces carry the blur.
+ */
+.pressable.bg-surface,
+.keycap {
+  background-color: var(--key-glass);
+  background-image: linear-gradient(180deg, var(--key-sheen), transparent 55%);
+  box-shadow:
+    inset 0 1px 0 var(--key-rim-top),
+    inset 0 -1px 0 var(--key-rim-bottom),
+    inset 0 0 0 0.5px var(--key-rim),
+    0 6px 16px -10px rgba(0, 0, 0, 0.45);
+}
+.pressable.bg-surface[data-pressed="true"],
+.keycap[data-pressed="true"] {
+  background-image: none;
+  background-color: var(--key-glass-pressed);
+  box-shadow: inset 0 0 0 0.5px var(--key-rim), inset 0 2px 6px rgba(0, 0, 0, 0.22);
+  transform: scale(0.95) translateY(1px);
+}
+
+/* Accent buttons glow with their own color. */
+.pressable.bg-accent,
+.accent-fill {
+  background-image: linear-gradient(180deg, color-mix(in srgb, white 18%, var(--accent)), var(--accent));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 0 0 0.5px color-mix(in srgb, black 12%, var(--accent)),
+    0 10px 24px -10px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+.pressable.bg-accent[data-pressed="true"] {
+  filter: brightness(0.9);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+/* Cards: the same surface language for non-interactive containers. */
+.card {
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+/* ---------------------------------------------------------------- trackpad */
+
+.pad-surface {
+  position: relative;
+  background:
+    radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
+    linear-gradient(170deg, var(--pad-top), var(--pad-bottom));
+  box-shadow: var(--shadow-lg);
+}
+/* Very faint grid, like the texture of a glass trackpad. */
+.pad-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: radial-gradient(var(--pad-line) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+  -webkit-mask-image: radial-gradient(90% 80% at 50% 45%, black, transparent 95%);
+  mask-image: radial-gradient(90% 80% at 50% 45%, black, transparent 95%);
+  pointer-events: none;
+}
+/* A soft light under each finger. Positioned with transforms from JS (no re-renders). */
+.touch-glow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 132px;
+  height: 132px;
+  margin: -66px 0 0 -66px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 38%, transparent) 0%, color-mix(in srgb, var(--accent) 12%, transparent) 38%, transparent 70%);
+  transition: opacity 260ms ease-out;
+  will-change: transform, opacity;
+}
+
+/* The trackpad's faint dot texture, fading out towards the edges. */
+.pad-dots {
+  border-radius: inherit;
+  background-image: radial-gradient(var(--pad-line) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+  -webkit-mask-image: radial-gradient(90% 80% at 50% 45%, black, transparent 95%);
+  mask-image: radial-gradient(90% 80% at 50% 45%, black, transparent 95%);
+}
+
+/* ---------------------------------------------------------------- wallpapers
+ * Backgrounds made for the glass: soft mesh gradients (several large color fields blended in
+ * OKLab, which avoids banding) with a fine film grain on top. Static on purpose: a moving
+ * background under blurred glass costs battery. The top fades into the plain background so it
+ * meets the status bar without a seam. Each has a dark and a light version.
+ */
+.wallpaper {
+  background: var(--wp-top), var(--wp-mesh), var(--wp-base);
+}
+.wallpaper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--grain);
+  background-size: 160px 160px;
+  opacity: var(--grain-alpha);
+  mix-blend-mode: overlay;
+}
+:root {
+  --wp-top: linear-gradient(to bottom, var(--bg) 0, transparent 16%);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain-alpha: 0.35;
+}
+[data-theme="dark"] { --grain-alpha: 0.22; }
+
+/* Mesh: four large ellipses of color over a base. */
+.wp-graphite { --wp-base: #e6e7eb; --wp-mesh:
+  radial-gradient(in oklab 75% 50% at 22% 30%, #ffffff, transparent 70%),
+  radial-gradient(in oklab 70% 45% at 85% 70%, #c9ccd4, transparent 70%),
+  radial-gradient(in oklab 80% 40% at 30% 100%, #d4d6dc, transparent 70%); }
+[data-theme="dark"] .wp-graphite { --wp-base: #0a0b0e; --wp-mesh:
+  radial-gradient(in oklab 70% 45% at 80% 35%, #26282e, transparent 70%),
+  radial-gradient(in oklab 80% 45% at 12% 80%, #1c1d22, transparent 70%),
+  radial-gradient(in oklab 60% 30% at 60% 105%, #2d2f36, transparent 70%); }
+
+.wp-dune { --wp-base: #f3e4d0; --wp-mesh:
+  radial-gradient(in oklab 75% 45% at 90% 65%, #f0ad72, transparent 70%),
+  radial-gradient(in oklab 70% 45% at 10% 45%, #ffdcae, transparent 70%),
+  radial-gradient(in oklab 85% 40% at 45% 105%, #dc8c5c, transparent 70%); }
+[data-theme="dark"] .wp-dune { --wp-base: #120c08; --wp-mesh:
+  radial-gradient(in oklab 75% 45% at 90% 65%, #9c5a2b, transparent 70%),
+  radial-gradient(in oklab 65% 40% at 8% 45%, #6e4a2a, transparent 70%),
+  radial-gradient(in oklab 85% 40% at 45% 108%, #b8723e, transparent 70%); }
+
+.wp-ember { --wp-base: #f6ebe5; --wp-mesh:
+  radial-gradient(in oklab 90% 45% at 50% 108%, #ff8a5c, transparent 70%),
+  radial-gradient(in oklab 60% 40% at 92% 70%, #ffc078, transparent 70%),
+  radial-gradient(in oklab 60% 40% at 8% 55%, #ffb4a2, transparent 70%); }
+[data-theme="dark"] .wp-ember { --wp-base: #0b0807; --wp-mesh:
+  radial-gradient(in oklab 90% 45% at 50% 110%, #c2410c, transparent 70%),
+  radial-gradient(in oklab 55% 38% at 92% 72%, #b45309, transparent 70%),
+  radial-gradient(in oklab 60% 40% at 6% 58%, #5c1a10, transparent 70%); }
+
+.wp-forest { --wp-base: #e2efe7; --wp-mesh:
+  radial-gradient(in oklab 70% 45% at 12% 70%, #84d3a6, transparent 70%),
+  radial-gradient(in oklab 60% 40% at 88% 40%, #bfe8cd, transparent 70%),
+  radial-gradient(in oklab 80% 40% at 80% 105%, #4aa982, transparent 70%); }
+[data-theme="dark"] .wp-forest { --wp-base: #050d0a; --wp-mesh:
+  radial-gradient(in oklab 70% 45% at 12% 70%, #17694a, transparent 70%),
+  radial-gradient(in oklab 55% 38% at 88% 40%, #2c5e3a, transparent 70%),
+  radial-gradient(in oklab 80% 40% at 80% 108%, #0e5a48, transparent 70%); }
+
+.wp-lagoon { --wp-base: #dff3f2; --wp-mesh:
+  radial-gradient(in oklab 70% 45% at 88% 60%, #5fd2c6, transparent 70%),
+  radial-gradient(in oklab 60% 40% at 12% 45%, #a6ebe3, transparent 70%),
+  radial-gradient(in oklab 85% 40% at 40% 106%, #36a9b9, transparent 70%); }
+[data-theme="dark"] .wp-lagoon { --wp-base: #031013; --wp-mesh:
+  radial-gradient(in oklab 70% 45% at 88% 60%, #0f8a80, transparent 70%),
+  radial-gradient(in oklab 60% 40% at 10% 45%, #134e4a, transparent 70%),
+  radial-gradient(in oklab 85% 40% at 40% 108%, #0e6c7f, transparent 70%); }
+
+.wp-glacier { --wp-base: #eef6f6; --wp-mesh:
+  radial-gradient(in oklab 65% 42% at 82% 40%, #cdf3e6, transparent 70%),
+  radial-gradient(in oklab 70% 45% at 12% 75%, #c4eefa, transparent 70%),
+  radial-gradient(in oklab 70% 35% at 55% 105%, #e4f6ff, transparent 70%); }
+[data-theme="dark"] .wp-glacier { --wp-base: #091215; --wp-mesh:
+  radial-gradient(in oklab 60% 40% at 82% 40%, #1f4a44, transparent 70%),
+  radial-gradient(in oklab 70% 45% at 12% 75%, #1b4252, transparent 70%),
+  radial-gradient(in oklab 70% 35% at 55% 108%, #2c5260, transparent 70%); }
+
+.wp-silk { --wp-base: #fbefe9; --wp-mesh:
+  radial-gradient(in oklab 65% 42% at 86% 55%, #f9c4ca, transparent 70%),
+  radial-gradient(in oklab 65% 42% at 12% 72%, #fbdbbf, transparent 70%),
+  radial-gradient(in oklab 85% 40% at 50% 106%, #f2aaa4, transparent 70%); }
+[data-theme="dark"] .wp-silk { --wp-base: #110b0c; --wp-mesh:
+  radial-gradient(in oklab 60% 40% at 86% 55%, #6b3a42, transparent 70%),
+  radial-gradient(in oklab 60% 40% at 12% 72%, #6a4a36, transparent 70%),
+  radial-gradient(in oklab 85% 40% at 50% 108%, #8e4c55, transparent 70%); }
+
+.wp-sunrise { --wp-base: #fdf0e3; --wp-mesh:
+  radial-gradient(in oklab 70% 45% at 12% 96%, #ffc28a, transparent 70%),
+  radial-gradient(in oklab 60% 42% at 92% 70%, #ff9e9e, transparent 70%),
+  radial-gradient(in oklab 60% 32% at 50% 45%, #ffe3a0, transparent 70%); }
+[data-theme="dark"] .wp-sunrise { --wp-base: #100906; --wp-mesh:
+  radial-gradient(in oklab 75% 45% at 12% 100%, #b5541c, transparent 70%),
+  radial-gradient(in oklab 55% 40% at 92% 70%, #9b2f3a, transparent 70%),
+  radial-gradient(in oklab 55% 30% at 50% 48%, #6b4a14, transparent 70%); }
+
+/* Legacy pattern kept for anything still using it. */
 .pad-grid {
-  background-color: var(--pad);
+  background-color: var(--pad-top);
   background-image: radial-gradient(var(--pad-line) 1px, transparent 1px);
   background-size: 22px 22px;
 }
-.wall-aurora { background-image: radial-gradient(120% 80% at 10% 0%, rgba(94, 92, 230, 0.35), transparent 60%), radial-gradient(100% 80% at 100% 100%, rgba(48, 209, 88, 0.25), transparent 60%); }
-.wall-sunset { background-image: radial-gradient(120% 90% at 0% 0%, rgba(255, 159, 10, 0.35), transparent 60%), radial-gradient(110% 80% at 100% 100%, rgba(255, 55, 95, 0.3), transparent 60%); }
-.wall-ocean { background-image: radial-gradient(120% 90% at 100% 0%, rgba(64, 200, 224, 0.35), transparent 60%), radial-gradient(110% 80% at 0% 100%, rgba(10, 132, 255, 0.3), transparent 60%); }
-.wall-graphite { background-image: linear-gradient(160deg, rgba(120, 120, 128, 0.25), transparent 70%); }
+
+
+/* ---------------------------------------------------------------- motion */
 
 @keyframes ripple {
-  from { transform: translate(-50%, -50%) scale(0.3); opacity: 0.45; }
-  to { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+  from { transform: translate(-50%, -50%) scale(0.3); opacity: 0.5; }
+  to { transform: translate(-50%, -50%) scale(1.7); opacity: 0; }
 }
 .ripple {
   position: absolute;
   width: 64px;
   height: 64px;
   border-radius: 9999px;
-  background: var(--accent);
+  border: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
   pointer-events: none;
-  animation: ripple 380ms ease-out forwards;
+  animation: ripple 420ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
 }
 
 @keyframes sheet-in {
@@ -151,19 +455,28 @@ textarea,
   from { opacity: 0; }
   to { opacity: 1; }
 }
-.sheet-in { animation: sheet-in 260ms cubic-bezier(0.2, 0.9, 0.25, 1); }
+.sheet-in { animation: sheet-in 340ms cubic-bezier(0.2, 1.1, 0.3, 1); }
 .fade-in { animation: fade-in 180ms ease-out; }
 
 @keyframes panel-in {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(8px) scale(0.99); }
   to { opacity: 1; transform: none; }
 }
-.panel-in { animation: panel-in 200ms cubic-bezier(0.2, 0.9, 0.25, 1); }
+.panel-in { animation: panel-in 260ms cubic-bezier(0.2, 0.9, 0.25, 1); }
+
+@keyframes pulse-dot {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); }
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 0%, transparent); }
+}
+.live-dot { animation: pulse-dot 2.4s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   .sheet-in, .fade-in, .panel-in, .ripple { animation-duration: 1ms; }
+  .live-dot { animation: none; }
   .pressable { transition: none; }
 }
+
+/* ---------------------------------------------------------------- sliders */
 
 input[type="range"] {
   -webkit-appearance: none;
@@ -173,7 +486,7 @@ input[type="range"] {
   touch-action: none;
 }
 input[type="range"]::-webkit-slider-runnable-track {
-  height: 6px;
+  height: 8px;
   border-radius: 9999px;
   background: linear-gradient(to right, var(--accent) var(--fill, 50%), var(--surface-3) var(--fill, 50%));
 }
@@ -181,8 +494,27 @@ input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 28px;
   height: 28px;
-  margin-top: -11px;
+  margin-top: -10px;
   border-radius: 9999px;
   background: #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+}
+
+/* Control Center style: a tall rounded bar that fills, no thumb. */
+input[type="range"].fat {
+  height: 52px;
+}
+input[type="range"].fat::-webkit-slider-runnable-track {
+  height: 52px;
+  border-radius: 18px;
+  background: linear-gradient(to right, color-mix(in srgb, white 10%, var(--accent)) var(--fill, 50%), var(--surface-2) var(--fill, 50%));
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
+}
+input[type="range"].fat::-webkit-slider-thumb {
+  width: 4px;
+  height: 52px;
+  margin-top: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }

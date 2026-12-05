@@ -3,10 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "bin": { "mac-remote-agent": "dist/agent.js" },
+  "bin": {
+    "mac-remote-agent": "dist/agent.js"
+  },
   "scripts": {
     "build:helper": "sh helper/build.sh",
-    "build:js": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/agent.js --external:bufferutil --external:utf-8-validate --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
+    "build:js": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/agent.js --external:bufferutil --external:utf-8-validate --external:node-datachannel --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
     "build": "npm run build:helper && npm run build:js",
     "start": "node dist/agent.js",
     "dev": "tsx src/index.ts",
@@ -16,10 +18,11 @@
     "install-service": "npm run build && node dist/agent.js install-service",
     "uninstall-service": "tsx src/index.ts uninstall-service",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.e2e.json"
   },
   "dependencies": {
     "@macremote/protocol": "1.0.0",
+    "node-datachannel": "0.33.7",
     "qrcode-terminal": "0.12.0",
     "ws": "8.23.1"
   },

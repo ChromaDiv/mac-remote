@@ -36,9 +36,9 @@ function Grid({ items }: { items: B[] }) {
   return (
     <div className="grid grid-cols-3 gap-2">
       {items.map((b) => (
-        <Pressable key={b.label} repeat={b.repeat} onPress={() => sendKey({ k: b.k, ch: b.ch }, b.mods)} className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl bg-surface shadow-[var(--shadow)]">
+        <Pressable key={b.label} repeat={b.repeat} onPress={() => sendKey({ k: b.k, ch: b.ch }, b.mods)} className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-[20px] bg-surface">
           {b.icon && <Icon name={b.icon} size={22} />}
-          <span className="text-[12px] font-medium text-fg-2">{b.label}</span>
+          <span className="text-[13px] font-medium text-fg-2">{b.label}</span>
         </Pressable>
       ))}
     </div>
@@ -63,7 +63,7 @@ export function BrowserPanel() {
     <PanelScroll>
       <form onSubmit={go} className="mb-4">
         <Card className="flex items-center gap-2 px-3">
-          <Icon name="browser" size={20} className="text-fg-2" />
+          <Icon name="browser" size={22} className="text-fg-2" />
           <input
             className="min-h-12 flex-1 bg-transparent outline-none"
             placeholder="Search or enter address"
@@ -74,9 +74,9 @@ export function BrowserPanel() {
             value={url}
             onChange={(e) => setUrl(e.target.value)}
           />
-          <button type="submit" className="control rounded-full bg-accent px-4 py-2 text-[14px] font-semibold text-white">Go</button>
+          <button type="submit" className="control rounded-full bg-accent px-4 py-2 text-[15px] font-semibold text-white">Go</button>
         </Card>
-        <p className="mt-1.5 px-1 text-[12px] text-fg-2">Focuses the address bar (⌘L) in the frontmost browser, types, and presses Return. Empty = just focus it.</p>
+        <p className="mt-1.5 px-1 text-[13px] text-fg-2">Focuses the address bar (⌘L) in the frontmost browser, types, and presses Return. Empty = just focus it.</p>
       </form>
       <Section title="Navigate"><Grid items={MAIN} /></Section>
       <Section title="Tabs"><Grid items={TABS} /></Section>

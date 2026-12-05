@@ -14,6 +14,7 @@ function makeSink() {
     press: (b) => events.push(["press", b]),
     release: (b) => events.push(["release", b]),
     pinch: (d) => events.push(["pinch", d]),
+    swipe: (d) => events.push(["swipe", d]),
   };
   return { sink, events, of: (k: string) => events.filter((e) => e[0] === k) };
 }
@@ -115,12 +116,36 @@ describe("GestureEngine", () => {
   });
 
   it("three-finger drag presses, moves with the centroid, releases", () => {
+    g = new GestureEngine(s.sink, { threeFinger: "drag" });
     g.down(1, 100, 100, 0); g.down(2, 140, 100, 5); g.down(3, 180, 100, 10);
     for (let i = 1; i <= 4; i++) for (const id of [1, 2, 3]) g.move(id, 100 + (id - 1) * 40 + i * 6, 100, 10 + i * 16);
     g.up(1, 200); g.up(2, 210); g.up(3, 220);
     expect(s.of("press")).toEqual([["press", "left"]]);
     expect(s.of("release")).toEqual([["release", "left"]]);
     expect(s.of("move").length).toBeGreaterThan(0);
+  });
+
+  const threeFingerSwipe = (dx: number, dy: number) => {
+    g.down(1, 100, 300, 0); g.down(2, 140, 300, 5); g.down(3, 180, 300, 10);
+    for (let i = 1; i <= 8; i++) for (const id of [1, 2, 3]) g.move(id, 100 + (id - 1) * 40 + (dx * i) / 8, 300 + (dy * i) / 8, 10 + i * 16);
+    g.up(1, 200); g.up(2, 205); g.up(3, 210);
+  };
+
+  it("three-finger swipes map to the four directions, once per gesture", () => {
+    threeFingerSwipe(-120, 0);
+    threeFingerSwipe(120, 8);
+    threeFingerSwipe(5, -120);
+    threeFingerSwipe(-6, 120);
+    expect(s.of("swipe")).toEqual([["swipe", "left"], ["swipe", "right"], ["swipe", "up"], ["swipe", "down"]]);
+    // A swipe never moves the pointer, presses a button or clicks.
+    expect(s.of("move")).toEqual([]);
+    expect(s.of("press")).toEqual([]);
+    expect(s.of("click")).toEqual([]);
+  });
+
+  it("a small three-finger wobble is not a swipe", () => {
+    threeFingerSwipe(20, 10);
+    expect(s.of("swipe")).toEqual([]);
   });
 
   it("three-finger tap = middle click", () => {

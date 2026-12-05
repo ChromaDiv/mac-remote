@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CommandQueue, type HelperCommand } from "./queue";
-import { log } from "./log";
+import { emit, log } from "./log";
 
 export interface Helper {
   /** Fire-and-forget command (input events). */
@@ -33,7 +33,7 @@ export class NativeHelper implements Helper {
   private restarts = 0;
   private stopped = false;
   alive = false;
-  permissions = { accessibility: false, screenRecording: false };
+  permissions = { accessibility: false, screenRecording: false, postEvents: false as boolean | undefined };
 
   constructor(private readonly path = helperPath()) {
     if (!existsSync(this.path)) {
@@ -43,7 +43,9 @@ export class NativeHelper implements Helper {
   }
 
   private start(): void {
-    const proc = spawn(this.path, [], { stdio: ["pipe", "pipe", "pipe"] });
+    // The menu bar app runs its own executable as the helper (MACREMOTE_HELPER_ARGS=--helper).
+    const args = (process.env.MACREMOTE_HELPER_ARGS ?? "").split(" ").filter(Boolean);
+    const proc = spawn(this.path, args, { stdio: ["pipe", "pipe", "pipe"] });
     this.proc = proc;
     this.buf = "";
     const queue = new CommandQueue((line) => proc.stdin.write(line));
@@ -80,8 +82,12 @@ export class NativeHelper implements Helper {
         this.alive = true;
         this.restarts = 0;
         if (msg.permissions) this.permissions = msg.permissions;
-        if (!this.permissions.accessibility) {
-          log.warn("Accessibility permission is NOT granted: mouse and keyboard events will be ignored by macOS. Run `npm run doctor`.");
+        const p = this.permissions;
+        const mark = (v: boolean | undefined) => (v === undefined ? "?" : v ? "yes" : "NO");
+        log.info(`Helper ready: Accessibility ${mark(p.accessibility)}, can post input events ${mark(p.postEvents)}, Screen Recording ${mark(p.screenRecording)}`);
+        emit({ ev: "helper", ...p });
+        if (!p.accessibility || p.postEvents === false) {
+          log.warn("macOS will ignore mouse and keyboard events: allow Mac Remote in System Settings → Privacy & Security → Accessibility.");
         }
         continue;
       }

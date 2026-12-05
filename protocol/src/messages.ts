@@ -145,7 +145,13 @@ export interface PongMsg { t: "pong"; id: number; ts: number }
 export interface ResponseMsg { t: "res"; id: number; ok: boolean; data?: unknown; err?: string }
 export interface ErrorMsg { t: "error"; code: "auth" | "rate" | "proto" | "helper"; msg: string }
 
-export type AgentMsg = WelcomeMsg | PongMsg | ResponseMsg | ErrorMsg;
+/**
+ * Sent just before the agent closes a WebRTC connection. Data channels have no close codes, so
+ * the code travels in-band; the client treats it like a WebSocket close with that code.
+ */
+export interface CloseMsg { t: "close"; code: number; reason?: string }
+
+export type AgentMsg = WelcomeMsg | PongMsg | ResponseMsg | ErrorMsg | CloseMsg;
 
 /** WebSocket close codes used by the agent (4000-4999 are application-defined). */
 export const CLOSE = {
@@ -154,4 +160,8 @@ export const CLOSE = {
   RATE_LIMITED: 4003,
   HEARTBEAT_TIMEOUT: 4004,
   REPLACED: 4005,
+  /** Client side only: the relay reports the Mac is not connected to it. */
+  MAC_OFFLINE: 4100,
+  /** Client side only: a WebRTC connection could not be established in time. */
+  RTC_FAILED: 4101,
 } as const;

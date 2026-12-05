@@ -11,7 +11,7 @@ import { AuthGuard, TokenBucket } from "./ratelimit";
 import { originAllowed } from "./config";
 import { buildAppScript, buildTrackScript, osascript, parseTrack } from "./scripts";
 import { power } from "./power";
-import { log } from "./log";
+import { emit, log } from "./log";
 
 export const AGENT_VERSION = "1.0.0";
 export const HEARTBEAT_TIMEOUT_MS = 6000;
@@ -26,6 +26,50 @@ export interface ServerOptions {
   publicHost: string;
   /** Inject osascript for tests. */
   runScript?: (script: string) => Promise<string>;
+}
+
+/**
+ * One client connection, whatever carries it: a WebSocket (Tailscale or local network) or a pair
+ * of WebRTC data channels. Sessions only see this interface.
+ */
+export interface Conn {
+  /** Who is connecting, for logs. */
+  readonly who: string;
+  /**
+   * True when pointer frames may arrive out of order (an unordered WebRTC channel). Pointer deltas
+   * add up the same in any order, so then late frames are applied instead of dropped.
+   */
+  readonly unorderedFrames?: boolean;
+  isOpen(): boolean;
+  send(text: string): void;
+  close(code: number, reason: string): void;
+  /** Hard-kill after a close that didn't complete. */
+  terminate(): void;
+  onMessage(fn: (data: Buffer | string, isBinary: boolean) => void): void;
+  /** `why` is a short reason for the log when the transport knows it. */
+  onClose(fn: (why?: string) => void): void;
+}
+
+/** Wrap a `ws` WebSocket as a Conn. */
+export function wsConn(ws: WebSocket, req: IncomingMessage): Conn {
+  const user = req.headers["tailscale-user-login"];
+  const who = typeof user === "string" ? user : (req.headers["x-forwarded-for"] as string) ?? req.socket.remoteAddress ?? "?";
+  ws.binaryType = "nodebuffer";
+  return {
+    who,
+    isOpen: () => ws.readyState === ws.OPEN,
+    send: (text) => ws.send(text),
+    close: (code, reason) => ws.close(code, reason),
+    terminate: () => ws.terminate(),
+    onMessage: (fn) => ws.on("message", (data: RawData, isBinary) => {
+      const buf = Array.isArray(data) ? Buffer.concat(data) : Buffer.isBuffer(data) ? data : Buffer.from(data as ArrayBuffer);
+      fn(isBinary ? buf : buf.toString(), isBinary);
+    }),
+    onClose: (fn) => {
+      ws.on("close", (code) => fn(code === 1000 || code === 1001 ? "closed by the phone" : `closed (${code})`));
+      ws.on("error", (e) => fn(`error: ${e.message}`));
+    },
+  };
 }
 
 export function tokenMatches(given: string, expected: string): boolean {
@@ -77,8 +121,18 @@ export class AgentServer {
         socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
         return;
       }
-      this.wss.handleUpgrade(req, socket, head, (ws) => new Session(this, ws, req));
+      this.wss.handleUpgrade(req, socket, head, (ws) => this.attach(wsConn(ws, req)));
     });
+  }
+
+  /** Start a session on a new connection (from the WebSocket server, the LAN server or WebRTC). */
+  attach(conn: Conn): void {
+    new Session(this, conn);
+  }
+
+  /** Accept a WebSocket upgrade from another HTTP server (the local-network listener). */
+  handleUpgrade(req: IncomingMessage, socket: import("node:stream").Duplex, head: Buffer): void {
+    this.wss.handleUpgrade(req, socket, head, (ws) => this.attach(wsConn(ws, req)));
   }
 
   listen(): Promise<void> {
@@ -91,6 +145,7 @@ export class AgentServer {
 
   close(): Promise<void> {
     for (const c of this.wss.clients) c.terminate();
+    this.active?.close(CLOSE.REPLACED, "Agent shutting down");
     return new Promise((r) => this.http.close(() => r()));
   }
 
@@ -104,7 +159,8 @@ export class AgentServer {
       version: AGENT_VERSION,
       host: this.opts.publicHost,
       helper: this.opts.helper.alive,
-      accessibility: this.opts.helper.permissions.accessibility,
+      // Accessibility alone isn't enough if macOS still refuses synthesized events.
+      accessibility: this.opts.helper.permissions.accessibility && (this.opts.helper.permissions as { postEvents?: boolean }).postEvents !== false,
       screenRecording: this.opts.helper.permissions.screenRecording,
     };
   }
@@ -221,52 +277,61 @@ class Session {
   private heavy = new Set<string>();
   private readonly who: string;
 
-  constructor(private readonly server: AgentServer, private readonly ws: WebSocket, req: IncomingMessage) {
-    const user = req.headers["tailscale-user-login"];
-    this.who = typeof user === "string" ? user : (req.headers["x-forwarded-for"] as string) ?? req.socket.remoteAddress ?? "?";
-    ws.binaryType = "nodebuffer";
+  constructor(private readonly server: AgentServer, private readonly conn: Conn) {
+    this.who = conn.who;
     this.timers.push(setTimeout(() => { if (!this.authed) this.close(CLOSE.AUTH_TIMEOUT, "Auth timeout"); }, AUTH_TIMEOUT_MS));
     this.timers.push(setInterval(() => {
       if (Date.now() - this.lastSeen > HEARTBEAT_TIMEOUT_MS) this.close(CLOSE.HEARTBEAT_TIMEOUT, "Heartbeat timeout");
     }, 1000));
-    ws.on("message", (data, isBinary) => this.onMessage(data, isBinary));
-    ws.on("close", () => this.cleanup());
-    ws.on("error", () => this.cleanup());
+    conn.onMessage((data, isBinary) => this.onMessage(data, isBinary));
+    conn.onClose((why) => this.cleanup(why));
   }
 
   close(code: number, reason: string): void {
-    try { this.ws.close(code, reason); } catch { /* already closed */ }
+    this.closeReason = reason;
+    try { this.conn.close(code, reason); } catch { /* already closed */ }
     // Don't wait for the closing handshake to release held input.
     this.cleanup();
-    setTimeout(() => this.ws.terminate(), 1000).unref();
+    setTimeout(() => this.conn.terminate(), 1000).unref();
   }
 
   private cleaned = false;
-  private cleanup(): void {
+  private closeReason: string | null = null;
+  private cleanup(why?: string): void {
     if (this.cleaned) return;
     this.cleaned = true;
     for (const t of this.timers) clearTimeout(t);
-    if (this.authed) log.info(`Disconnected ${this.who}`);
+    if (this.authed) {
+      log.info(`Disconnected ${this.who} (${this.closeReason ?? why ?? "connection closed"})`);
+      emit({ ev: "phone", connected: false, who: this.who });
+    }
     this.server.ended(this);
   }
 
   private send(msg: AgentMsg): void {
-    if (this.ws.readyState === this.ws.OPEN) this.ws.send(JSON.stringify(msg));
+    if (this.conn.isOpen()) this.conn.send(JSON.stringify(msg));
   }
 
-  private onMessage(data: RawData, isBinary: boolean): void {
+  private onMessage(data: Buffer | string, isBinary: boolean): void {
     this.lastSeen = Date.now();
     const helper = this.server.opts.helper;
 
     if (isBinary) {
       if (!this.authed || !this.server.isActive(this)) return;
       if (!this.frames.take()) return; // over the limit: drop pointer frames silently
-      const buf = Array.isArray(data) ? Buffer.concat(data) : Buffer.isBuffer(data) ? data : Buffer.from(data as ArrayBuffer);
+      if (!this.sawInput) {
+        this.sawInput = true;
+        log.info(`First input from ${this.who}: pointer (helper ${helper.alive ? "running" : "NOT running"})`);
+      }
+      const buf = typeof data === "string" ? Buffer.from(data) : data;
       const f = decodeFrame(buf);
       if (!f) return;
-      // Drop duplicates / out-of-order frames.
-      if (this.lastSeq >= 0 && !seqNewer(f.seq, this.lastSeq)) return;
-      this.lastSeq = f.seq;
+      // Drop duplicates / out-of-order frames. On an unordered channel there are no duplicates,
+      // and a late delta still belongs to the motion, so it is applied.
+      if (!this.conn.unorderedFrames) {
+        if (this.lastSeq >= 0 && !seqNewer(f.seq, this.lastSeq)) return;
+        this.lastSeq = f.seq;
+      }
       helper.send({ c: f.type === FRAME_MOVE ? "move" : "scroll", dx: f.dx, dy: f.dy });
       return;
     }
@@ -276,7 +341,7 @@ class Session {
       this.close(CLOSE.RATE_LIMITED, "Rate limited");
       return;
     }
-    const msg = parseClientMsg(data.toString());
+    const msg = parseClientMsg(typeof data === "string" ? data : data.toString());
     if (!msg) {
       if (!this.authed) this.close(CLOSE.AUTH_FAILED, "Bad hello");
       return;
@@ -299,11 +364,18 @@ class Session {
     this.authed = true;
     this.server.activate(this);
     log.ok(`Connected ${this.who}${msg.client ? ` (${msg.client})` : ""}`);
+    emit({ ev: "phone", connected: true, who: this.who, client: msg.client ?? null });
     this.send({ t: "welcome", v: PROTOCOL_VERSION, host: opts.publicHost, version: AGENT_VERSION });
   }
 
+  private sawInput = false;
+
   private dispatch(msg: ClientMsg): void {
     const helper = this.server.opts.helper;
+    if (!this.sawInput && msg.t !== "ping" && msg.t !== "req") {
+      this.sawInput = true;
+      log.info(`First input from ${this.who}: ${msg.t} (helper ${helper.alive ? "running" : "NOT running"})`);
+    }
     switch (msg.t) {
       case "ping": this.send({ t: "pong", id: msg.id, ts: msg.ts }); return;
       case "btn": helper.send({ c: "button", b: msg.b, a: msg.a }); return;

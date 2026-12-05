@@ -7,7 +7,9 @@
 //  2 finger tap ............. right click
 //  2 finger move ............ scroll (momentum on release)
 //  2 finger pinch ........... zoom steps (Cmd +/−)
-//  3 finger move ............ drag;   3 finger tap ............. middle click
+//  3 finger swipe ........... ← → switch Spaces, ↑ Mission Control, ↓ App Exposé (like a MacBook)
+//                             or, with threeFinger "drag", 3 finger move = drag
+//  3 finger tap ............. middle click
 
 import type { MouseButton } from "@macremote/protocol";
 
@@ -22,7 +24,11 @@ export interface GestureSink {
   pinch(direction: 1 | -1): void;
   /** Any new touch: stop inertia, etc. */
   touchStart?(): void;
+  /** A three-finger swipe, once per gesture (direction the fingers moved). */
+  swipe?(direction: SwipeDirection): void;
 }
+
+export type SwipeDirection = "left" | "right" | "up" | "down";
 
 export interface GestureConfig {
   tapMs: number;          // max duration of a tap
@@ -33,11 +39,14 @@ export interface GestureConfig {
   pinchStart: number;     // distance change that commits a two-finger gesture to pinch
   pinchStep: number;      // distance change per zoom step
   scrollStart: number;    // centroid movement that commits a two-finger gesture to scroll
+  threeFinger: "swipe" | "drag"; // what moving three fingers does
+  swipeDist: number;      // three-finger travel (css px) that counts as a swipe
 }
 
 export const DEFAULT_GESTURE_CONFIG: GestureConfig = {
   tapMs: 240, tapSlop: 10, moveSlop: 3, doubleTapMs: 280, doubleTapDist: 45,
   pinchStart: 34, pinchStep: 55, scrollStart: 6,
+  threeFinger: "swipe", swipeDist: 44,
 };
 
 type Mode = "none" | "one" | "dragPending" | "drag" | "two" | "scroll" | "pinch" | "three" | "settle";
@@ -59,7 +68,10 @@ export class GestureEngine {
   private pinchAcc = 0;
   private centroid = { x: 0, y: 0 };
   private threePressed = false;
-  readonly cfg: GestureConfig;
+  private swipeAcc = { x: 0, y: 0 };
+  private swiped = false;
+  /** Mutable so settings can change it without rebuilding the engine. */
+  cfg: GestureConfig;
 
   constructor(private readonly sink: GestureSink, cfg: Partial<GestureConfig> = {}) {
     this.cfg = { ...DEFAULT_GESTURE_CONFIG, ...cfg };
@@ -113,6 +125,8 @@ export class GestureEngine {
     } else if (n === 3 && (this.mode === "two" || this.mode === "one" || this.mode === "dragPending")) {
       this.mode = "three";
       this.threePressed = false;
+      this.swipeAcc = { x: 0, y: 0 };
+      this.swiped = false;
       this.centroid = this.centroidOf();
       this.moved = 0;
     }
@@ -202,6 +216,17 @@ export class GestureEngine {
         this.centroid = c;
         this.lastT = t;
         this.moved += Math.hypot(cdx, cdy);
+        if (this.cfg.threeFinger === "swipe") {
+          // One swipe per gesture, in the dominant direction, once the fingers travel far enough.
+          if (this.swiped) return;
+          this.swipeAcc.x += cdx;
+          this.swipeAcc.y += cdy;
+          const { x: ax, y: ay } = this.swipeAcc;
+          if (Math.hypot(ax, ay) < this.cfg.swipeDist) return;
+          this.swiped = true;
+          this.sink.swipe?.(Math.abs(ax) >= Math.abs(ay) ? (ax < 0 ? "left" : "right") : (ay < 0 ? "up" : "down"));
+          return;
+        }
         if (!this.threePressed) {
           if (this.moved < this.cfg.tapSlop) return;
           this.threePressed = true;
@@ -277,7 +302,7 @@ export class GestureEngine {
         return;
       case "three":
         if (this.threePressed) this.sink.release("left");
-        else if (!cancelled && t - this.gStart < this.cfg.tapMs * 1.5 && this.moved < this.cfg.tapSlop) this.sink.click("middle");
+        else if (!this.swiped && !cancelled && t - this.gStart < this.cfg.tapMs * 1.5 && this.moved < this.cfg.tapSlop) this.sink.click("middle");
         this.threePressed = false;
         this.mode = n === 0 ? "none" : "settle";
         return;
@@ -295,5 +320,6 @@ export class GestureEngine {
     this.pts.clear();
     this.mode = "none";
     this.threePressed = false;
+    this.swiped = false;
   }
 }

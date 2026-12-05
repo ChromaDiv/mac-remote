@@ -2,16 +2,19 @@
 // App-wide singletons: the connection, the pointer sender, modifier state, and helpers that
 // every panel uses to talk to the Mac.
 import type { Action, MediaKey, Mod, MouseButton, NamedKey, RequestMethod, RequestParams, RequestResults } from "@macremote/protocol";
-import { Transport, socketUrl, type ConnState } from "./transport";
+import { hasWebCrypto } from "@macremote/protocol";
+import { Transport, socketUrl, type ConnState, type SocketLike } from "./transport";
+import { RtcSocket } from "./rtc";
+import { RaceSocket, type RaceCandidate } from "./race";
 import { InputSender } from "./input-sender";
 import { MockSocket } from "./mock";
 import { createStore } from "./store";
 import { settingsStore } from "./settings";
-import type { Pairing } from "./pairing";
+import { isLocalMode, type Pairing } from "./pairing";
 import { feedback } from "./feedback";
 
 export const connStore = createStore<ConnState>({
-  status: "idle", latencyMs: null, attempt: 0, nextRetryAt: null, lastError: null, host: null,
+  status: "idle", latencyMs: null, attempt: 0, nextRetryAt: null, lastError: null, host: null, via: null,
 });
 
 let transport: Transport | null = null;
@@ -24,8 +27,43 @@ export function getTransport(): Transport | null {
 
 export const isMockHost = (host: string) => host === "mock";
 
+/** Give WebRTC this long before also trying Tailscale. */
+const TAILSCALE_HEAD_START_MS = 1500;
+
+/** A labelled WebSocket, so the UI can show which path is in use. */
+function labeledWebSocket(url: string, via: string): SocketLike {
+  const ws = new WebSocket(url) as unknown as SocketLike & { via?: string };
+  Object.defineProperty(ws, "via", { value: via });
+  return ws;
+}
+
+/**
+ * How to reach the Mac, best first:
+ * 1. In local mode (this page is served by the Mac itself), its WebSocket on the same origin.
+ * 2. WebRTC through the relay: direct, encrypted, no Tailscale needed.
+ * 3. Tailscale, if the pairing has a MagicDNS name, started shortly after WebRTC.
+ */
+export function socketFactory(p: Pairing): () => SocketLike {
+  if (isLocalMode(p)) {
+    return () => labeledWebSocket(`ws://${location.host}/ws`, "Local network");
+  }
+  const candidates: RaceCandidate[] = [];
+  if (p.relay && hasWebCrypto()) {
+    candidates.push({ create: () => new RtcSocket({ relay: p.relay!, token: p.token }), delayMs: 0 });
+  }
+  if (p.host) {
+    const url = socketUrl(p.host);
+    candidates.push({ create: () => labeledWebSocket(url, url.includes(".ts.net") ? "Tailscale" : "WebSocket"), delayMs: TAILSCALE_HEAD_START_MS });
+  }
+  if (candidates.length === 0) {
+    return () => { throw new Error(p.lan ? "Open local mode to reach this Mac" : "No way to reach this Mac in the pairing"); };
+  }
+  if (candidates.length === 1) return candidates[0].create;
+  return () => new RaceSocket(candidates);
+}
+
 export function connect(p: Pairing | null): void {
-  const key = p ? `${p.host}|${p.token}` : "";
+  const key = p ? `${p.host}|${p.token}|${p.relay ?? ""}|${p.lan ?? ""}` : "";
   if (key === currentKey && transport) return;
   currentKey = key;
   unsub?.();
@@ -36,9 +74,9 @@ export function connect(p: Pairing | null): void {
     return;
   }
   const t = new Transport({
-    url: isMockHost(p.host) ? "mock://" : socketUrl(p.host),
+    url: "",
     token: p.token,
-    createSocket: isMockHost(p.host) ? () => new MockSocket() : undefined,
+    createSocket: isMockHost(p.host) ? () => new MockSocket() : socketFactory(p),
     clientName: typeof navigator !== "undefined" ? navigator.userAgent.match(/iPhone|iPad|Android|Mac/)?.[0] ?? "web" : "web",
   });
   let wasOpen = false;

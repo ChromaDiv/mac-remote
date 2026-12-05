@@ -28,6 +28,7 @@ export class MockSocket implements SocketLike {
   binaryType = "arraybuffer";
   readyState = 0;
   bufferedAmount = 0;
+  readonly via = "Demo (simulated Mac)";
   onopen: SocketLike["onopen"] = null;
   onmessage: SocketLike["onmessage"] = null;
   onclose: SocketLike["onclose"] = null;

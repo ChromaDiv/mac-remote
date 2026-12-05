@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { ACCENTS, DEFAULT_SETTINGS, orderedPanels, settingsStore, type Accent, type PanelId, type Wallpaper } from "@/lib/settings";
+import { useEffect, useState } from "react";
+import { ACCENTS, DEFAULT_SETTINGS, WALLPAPERS, orderedPanels, settingsStore, wallpaperOf, type Accent, type PanelId } from "@/lib/settings";
 import { useStore } from "@/lib/store";
 import { connStore, request } from "@/lib/remote";
 import { pairingStore, savePairing } from "@/lib/pairing";
@@ -9,7 +9,6 @@ import { PANEL_META } from "../TabBar";
 import { Icon } from "../Icon";
 import { Card, PanelScroll, Row, Section, Segmented, Slider, Toggle, cx, toast } from "../ui";
 
-const WALLPAPERS: Wallpaper[] = ["none", "aurora", "sunset", "ocean", "graphite"];
 
 export function SettingsPanel() {
   const s = useStore(settingsStore);
@@ -43,6 +42,9 @@ export function SettingsPanel() {
           <Row label="Air mouse speed" hint={s.airSensitivity.toFixed(1) + "×"}>
             <div className="w-40"><Slider label="Air mouse speed" value={s.airSensitivity} min={0.3} max={3} step={0.1} onChange={(v) => set({ airSensitivity: v })} /></div>
           </Row>
+          <Row label="Three fingers" hint={s.threeFinger === "drag" ? "Move to drag, like Three-finger drag on a Mac" : "Swipe ← → for Spaces, ↑ Mission Control, ↓ App Exposé"}>
+            <Segmented value={s.threeFinger ?? "swipe"} onChange={(v) => set({ threeFinger: v })} options={[{ value: "swipe", label: "Swipe" }, { value: "drag", label: "Drag" }]} />
+          </Row>
           <Row label="Left-handed layout"><Toggle value={s.leftHanded} onChange={(v) => set({ leftHanded: v })} /></Row>
           <Row label="Mouse buttons"><Toggle value={s.showMouseButtons} onChange={(v) => set({ showMouseButtons: v })} /></Row>
           <Row label="Scroll strip"><Toggle value={s.showScrollStrip} onChange={(v) => set({ showScrollStrip: v })} /></Row>
@@ -61,29 +63,46 @@ export function SettingsPanel() {
               </button>
             ))}
           </div>
-          <div className="grid grid-cols-5 gap-2">
-            {WALLPAPERS.map((w) => (
-              <button key={w} type="button" onClick={() => set({ wallpaper: w })} className={cx("control flex h-14 flex-col items-center justify-end rounded-xl bg-bg pb-1 text-[10px] font-medium capitalize", w !== "none" && `wall-${w}`, s.wallpaper === w && "ring-2 ring-accent")}>
-                {w}
-              </button>
-            ))}
+          <div className="mb-1 mt-1 text-[13px] text-fg-2">Background</div>
+          <div className="grid grid-cols-4 gap-2.5">
+            {WALLPAPERS.map((w) => {
+              const selected = wallpaperOf(s) === w.id;
+              return (
+                <button key={w.id} type="button" onClick={() => set({ wallpaper: w.id })} className="control flex flex-col items-center gap-1.5" aria-pressed={selected}>
+                  <span
+                    className={cx(
+                      "wallpaper relative flex h-[72px] w-full items-end justify-end overflow-hidden rounded-[16px] p-1.5 transition-transform duration-200",
+                      `wp-${w.id}`,
+                      selected ? "scale-[1.03] shadow-[0_0_0_2.5px_var(--accent)]" : "shadow-[inset_0_0_0_0.5px_var(--hairline)]",
+                    )}
+                  >
+                    {selected && (
+                      <span className="relative flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white">
+                        <Icon name="check" size={13} />
+                      </span>
+                    )}
+                  </span>
+                  <span className={cx("text-[12px]", selected ? "font-semibold text-fg" : "text-fg-2")}>{w.label}</span>
+                </button>
+              );
+            })}
           </div>
         </Card>
       </Section>
 
-      <Section title="Tabs" right={<span className="text-[12px] text-fg-2">First 4 show in the tab bar</span>}>
+      <Section title="Tabs" right={<span className="text-[13px] text-fg-2">First 4 show in the tab bar</span>}>
         <Card>
           {panels.map((p, i) => {
             const hidden = s.hiddenPanels.includes(p);
             return (
               <div key={p} className="flex min-h-12 items-center gap-3 border-b border-line px-4 last:border-b-0">
-                <Icon name={PANEL_META[p].icon} size={20} className={hidden ? "text-fg-2" : "text-accent"} />
-                <span className={cx("flex-1 text-[15px]", hidden && "text-fg-2 line-through")}>{PANEL_META[p].label}</span>
-                <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => move(p, -1)} className="control flex h-10 w-10 items-center justify-center rounded-full disabled:opacity-25"><Icon name="up" size={18} /></button>
-                <button type="button" aria-label="Move down" disabled={i === panels.length - 1} onClick={() => move(p, 1)} className="control flex h-10 w-10 items-center justify-center rounded-full disabled:opacity-25"><Icon name="down" size={18} /></button>
+                <Icon name={PANEL_META[p].icon} size={22} className={hidden ? "text-fg-2" : "text-accent"} />
+                <span className={cx("flex-1 text-[16px]", hidden && "text-fg-2 line-through")}>{PANEL_META[p].label}</span>
+                <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => move(p, -1)} className="control flex h-10 w-10 items-center justify-center rounded-full disabled:opacity-25"><Icon name="up" size={20} /></button>
+                <button type="button" aria-label="Move down" disabled={i === panels.length - 1} onClick={() => move(p, 1)} className="control flex h-10 w-10 items-center justify-center rounded-full disabled:opacity-25"><Icon name="down" size={20} /></button>
                 {p !== "settings" && (
                   <button type="button" aria-label={hidden ? "Show" : "Hide"} onClick={() => set({ hiddenPanels: hidden ? s.hiddenPanels.filter((x) => x !== p) : [...s.hiddenPanels, p] })} className="control flex h-10 w-10 items-center justify-center rounded-full">
-                    <Icon name={hidden ? "eyeOff" : "eye"} size={18} />
+                    <Icon name={hidden ? "eyeOff" : "eye"} size={20} />
                   </button>
                 )}
               </div>
@@ -98,6 +117,7 @@ export function SettingsPanel() {
           <Row label="Agent permissions" hint={status ? `Accessibility ${status.accessibility ? "✓" : "✗"} · Screen Recording ${status.screenRecording ? "✓" : "✗"} · v${status.version}` : "Tap Check"}>
             <button type="button" className="control rounded-full bg-surface-2 px-3 py-1.5 text-[13px] font-semibold" onClick={() => request("status").then(setStatus).catch((e) => toast((e as Error).message))}>Check</button>
           </Row>
+          <Row label="Display info" hint={useDisplayInfo()}><span /></Row>
           <Row label="Demo mode" hint="Use a simulated Mac">
             <Toggle value={pairing?.host === "mock"} onChange={(v) => savePairing(v ? { host: "mock", token: "mock-token-mock-token-mock" } : null)} />
           </Row>
@@ -107,9 +127,35 @@ export function SettingsPanel() {
         </Card>
       </Section>
 
-      <button type="button" className="control mb-4 min-h-12 w-full rounded-2xl bg-surface text-[15px] font-semibold text-danger shadow-[var(--shadow)]" onClick={() => { set({ ...DEFAULT_SETTINGS, snippets: s.snippets, shortcuts: s.shortcuts, favoriteApps: s.favoriteApps }); toast("Settings reset"); }}>
+      <button type="button" className="pressable control mb-4 min-h-12 w-full rounded-[20px] bg-surface text-[16px] font-semibold text-danger" onClick={() => { set({ ...DEFAULT_SETTINGS, snippets: s.snippets, shortcuts: s.shortcuts, favoriteApps: s.favoriteApps }); toast("Settings reset"); }}>
         Reset settings
       </button>
     </PanelScroll>
   );
 }
+
+/**
+ * What iOS reports about the screen: Home Screen mode, safe areas and the app's height vs the
+ * screen's. Shown so layout issues on a real iPhone can be diagnosed from one screenshot.
+ */
+function useDisplayInfo(): string {
+  const [info, setInfo] = useState("…");
+  useEffect(() => {
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0";
+    document.body.appendChild(probe);
+    const read = () => {
+      const cs = getComputedStyle(probe);
+      const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone;
+      setInfo(
+        `${standalone ? "Home Screen app" : "Browser"} · safe area top ${parseFloat(cs.paddingTop)} / bottom ${parseFloat(cs.paddingBottom)} · ` +
+        `app ${innerWidth}×${innerHeight} · screen ${screen.width}×${screen.height}`,
+      );
+    };
+    read();
+    addEventListener("resize", read);
+    return () => { removeEventListener("resize", read); probe.remove(); };
+  }, []);
+  return info;
+}
+

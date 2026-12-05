@@ -4,7 +4,7 @@ import { useStore, createStore } from "@/lib/store";
 import { autoPair, initPairing, pairingStore, parsePairing, savePairing } from "@/lib/pairing";
 import { connect, connStore } from "@/lib/remote";
 import { installLifecycle } from "@/lib/lifecycle";
-import { ACCENTS, orderedPanels, settingsStore, type PanelId } from "@/lib/settings";
+import { ACCENTS, orderedPanels, settingsStore, wallpaperOf, type PanelId } from "@/lib/settings";
 import { Pairing } from "./Pairing";
 import { ConnectionPill, ConnectionBanner } from "./ConnectionPill";
 import { TabBar, PANEL_META } from "./TabBar";
@@ -45,8 +45,11 @@ function useTheme() {
     const apply = () => {
       const dark = theme === "dark" || (theme === "auto" && mq.matches);
       document.documentElement.dataset.theme = dark ? "dark" : "light";
+      document.documentElement.setAttribute("data-lg-theme", dark ? "dark" : "light"); // Glassy UI
       document.documentElement.style.setProperty("--accent", ACCENTS[accent]);
-      document.querySelector('meta[name="theme-color"]:not([media])')?.setAttribute("content", dark ? "#000000" : "#f2f2f7");
+      // Match the status bar to the app (iOS applies the style at the next launch).
+      document.querySelector('meta[name="theme-color"]:not([media])')?.setAttribute("content", dark ? "#060709" : "#eef0f5");
+      document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.setAttribute("content", dark ? "black" : "default");
     };
     apply();
     mq.addEventListener("change", apply);
@@ -115,7 +118,7 @@ export function App() {
   }, [loaded, pairing]);
 
   if (!loaded) return <div className="h-full bg-bg" />;
-  if (!pairing && !autoTried) return <div className="flex h-full items-center justify-center bg-bg text-[15px] text-fg-2">Finding your Mac…</div>;
+  if (!pairing && !autoTried) return <div className="flex h-full items-center justify-center bg-bg text-[16px] text-fg-2">Finding your Mac…</div>;
   if (!pairing) return <Pairing />;
   return <Shell />;
 }
@@ -125,13 +128,13 @@ function Shell() {
   const settings = useStore(settingsStore);
   const visible = orderedPanels(settings).filter((p) => !settings.hiddenPanels.includes(p) || p === "settings");
   const active = visible.includes(panel) ? panel : visible[0];
-  const wallpaper = settings.wallpaper;
+  const wallpaper = wallpaperOf(settings);
 
   return (
-    <div className={`flex h-full flex-col bg-bg ${wallpaper !== "none" ? `wall-${wallpaper}` : ""}`}>
-      <header className="safe-top safe-x glass control z-20 shrink-0 border-b border-line">
-        <div className="flex h-12 items-center justify-between px-4">
-          <h1 className="text-[17px] font-semibold tracking-tight">{PANEL_META[active].label}</h1>
+    <div className={`wallpaper wp-${wallpaper} relative flex h-full flex-col`}>
+      <header className="safe-top safe-x control z-20 shrink-0">
+        <div className="flex h-[58px] items-end justify-between gap-3 pb-1.5 pl-5 pr-4 landscape:h-11 landscape:items-center landscape:pb-0">
+          <h1 className="truncate text-[34px] font-bold leading-none tracking-[-0.025em] landscape:text-[22px]">{PANEL_META[active].label}</h1>
           <ConnectionPill />
         </div>
       </header>

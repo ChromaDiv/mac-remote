@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MouseButton } from "@macremote/protocol";
-import { GestureEngine } from "@/lib/gestures";
+import { GestureEngine, type SwipeDirection } from "@/lib/gestures";
 import { buttonDown, buttonUp, click, getTransport, sendKey, sender } from "@/lib/remote";
 import { onSuspend } from "@/lib/lifecycle";
 import { settingsStore } from "@/lib/settings";
@@ -56,7 +56,7 @@ function useRipples() {
   return { ripples, add };
 }
 
-const HINT_KEY = "macremote.trackpadHintSeen";
+const HINT_KEY = "macremote.trackpadHintSeen.v2"; // v2: shown again for the three-finger swipes
 
 /**
  * A soft light under each finger. Updated straight on the DOM from pointer events (no React
@@ -96,9 +96,22 @@ const GESTURES: [string, string][] = [
   ["Two-finger tap", "Right-click"],
   ["Two fingers", "Scroll"],
   ["Pinch", "Zoom"],
-  ["Three fingers", "Drag"],
+  ["3 fingers ← →", "Switch Space"],
+  ["3 fingers ↑", "Mission Control"],
+  ["3 fingers ↓", "App Exposé"],
   ["Double-tap & hold", "Drag"],
 ];
+
+/**
+ * MacBook three-finger swipes, as the Mac's default Mission Control shortcuts. Swiping left
+ * reveals the Space to the right, like on a trackpad.
+ */
+const SWIPES: Record<SwipeDirection, { k: "left" | "right" | "up" | "down"; label: string }> = {
+  left: { k: "right", label: "Next Space" },
+  right: { k: "left", label: "Previous Space" },
+  up: { k: "up", label: "Mission Control" },
+  down: { k: "down", label: "App Exposé" },
+};
 
 function Surface() {
   const ref = useRef<HTMLDivElement>(null);
@@ -126,11 +139,19 @@ function Surface() {
         release: (b) => buttonUp(b),
         pinch: (dir) => { sendKey({ ch: dir > 0 ? "=" : "-" }, ["cmd"]); feedback("tick"); },
         touchStart: () => sender.scrollStart(),
+        swipe: (dir) => {
+          const s = SWIPES[dir];
+          sendKey({ k: s.k }, ["ctrl"]);
+          feedback("click");
+          toast(s.label);
+        },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 
+  const threeFinger = useStore(settingsStore, (st) => st.threeFinger);
+  useEffect(() => { engine.cfg.threeFinger = threeFinger ?? "swipe"; }, [engine, threeFinger]);
   useEffect(() => onSuspend(() => engine.reset()), [engine]);
   useEffect(() => () => engine.reset(), [engine]);
 

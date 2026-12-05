@@ -58,6 +58,8 @@ export interface Settings {
   theme: Theme;
   accent: Accent;
   wallpaper: Wallpaper;
+  /** Three fingers: MacBook swipes (Spaces, Mission Control) or drag. */
+  threeFinger: "swipe" | "drag";
   panelOrder: PanelId[];
   hiddenPanels: PanelId[];
   showMouseButtons: boolean;
@@ -82,6 +84,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: "auto",
   accent: "blue",
   wallpaper: "graphite",
+  threeFinger: "swipe",
   panelOrder: ALL_PANELS,
   hiddenPanels: [],
   showMouseButtons: true,

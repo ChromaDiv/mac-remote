@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   // status bar style tag and it can follow the theme.
   icons: {
     icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
-    apple: [{ url: "/icons/apple-touch-icon.png?v=3", sizes: "1024x1024" }],
+    apple: [{ url: "/icons/apple-touch-icon.png?v=4", sizes: "1024x1024" }],
   },
   formatDetection: { telephone: false, email: false, address: false },
 };

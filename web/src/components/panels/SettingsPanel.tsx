@@ -42,6 +42,9 @@ export function SettingsPanel() {
           <Row label="Air mouse speed" hint={s.airSensitivity.toFixed(1) + "×"}>
             <div className="w-40"><Slider label="Air mouse speed" value={s.airSensitivity} min={0.3} max={3} step={0.1} onChange={(v) => set({ airSensitivity: v })} /></div>
           </Row>
+          <Row label="Three fingers" hint={s.threeFinger === "drag" ? "Move to drag, like Three-finger drag on a Mac" : "Swipe ← → for Spaces, ↑ Mission Control, ↓ App Exposé"}>
+            <Segmented value={s.threeFinger ?? "swipe"} onChange={(v) => set({ threeFinger: v })} options={[{ value: "swipe", label: "Swipe" }, { value: "drag", label: "Drag" }]} />
+          </Row>
           <Row label="Left-handed layout"><Toggle value={s.leftHanded} onChange={(v) => set({ leftHanded: v })} /></Row>
           <Row label="Mouse buttons"><Toggle value={s.showMouseButtons} onChange={(v) => set({ showMouseButtons: v })} /></Row>
           <Row label="Scroll strip"><Toggle value={s.showScrollStrip} onChange={(v) => set({ showScrollStrip: v })} /></Row>

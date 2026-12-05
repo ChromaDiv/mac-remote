@@ -66,8 +66,10 @@ const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); ret
 const mix = (a, b, t) => a + (b - a) * t;
 const over = (c, rgb, a) => { c[0] = mix(c[0], rgb[0], a); c[1] = mix(c[1], rgb[1], a); c[2] = mix(c[2], rgb[2], a); };
 
-// Minimal, modern icon: a blue gradient with a soft sheen, and one white trackpad with a touch
-// point. The same symbol as the app's Trackpad tab.
+// Minimal, modern icon: one white trackpad with a touch point (the app's Trackpad tab symbol) on a
+// plain blue gradient. Made for iOS 18/26's automatic Dark, Tinted and Clear icons, which web apps
+// can't supply themselves: a single bright symbol with strong contrast to a calm background
+// converts cleanly, so there is no sheen or fine detail.
 const PAD = { cx: 0.5, cy: 0.5, hw: 0.30, hh: 0.215, r: 0.078 };
 const DOT = { cx: 0.5, cy: 0.5, r: 0.058 };
 const TOP = [74, 158, 255];   // #4a9eff
@@ -77,8 +79,6 @@ const BOTTOM = [0, 92, 230];  // #005ce6
 function shade(u, v) {
   const t = clamp(v * 0.85 + u * 0.15, 0, 1);
   const c = [mix(TOP[0], BOTTOM[0], t), mix(TOP[1], BOTTOM[1], t), mix(TOP[2], BOTTOM[2], t)];
-  // Soft light from the top-left, like glass catching it.
-  over(c, [255, 255, 255], 0.16 * Math.exp(-((u - 0.18) ** 2 + (v - 0.05) ** 2) / 0.09));
 
   // Trackpad: a soft shadow below, then a solid white slab with a faint cool shade at the bottom.
   const dShadow = sdRoundRect(u, v, PAD.cx, PAD.cy + 0.025, PAD.hw, PAD.hh, PAD.r);
@@ -137,6 +137,27 @@ icon(192, "icon-192.png", true);
 icon(512, "icon-512.png", true);
 icon(512, "icon-maskable-512.png", false);
 icon(32, "favicon-32.png", true);
+
+// Monochrome (Android themed icons, manifest purpose "monochrome"): the symbol alone, white on
+// transparent, inside the 66% safe zone.
+{
+  const size = 512, S = 4, buf = Buffer.alloc(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    let a = 0;
+    for (let sy = 0; sy < S; sy++) for (let sx = 0; sx < S; sx++) {
+      const u = (x + (sx + 0.5) / S) / size, v = (y + (sy + 0.5) / S) / size;
+      const k = 0.78; // shrink about the centre into the safe zone
+      const uu = 0.5 + (u - 0.5) / k, vv = 0.5 + (v - 0.5) / k;
+      const inPad = 1 - smooth(-0.0015, 0.0015, sdRoundRect(uu, vv, PAD.cx, PAD.cy, PAD.hw, PAD.hh, PAD.r));
+      const inDot = 1 - smooth(-0.0015, 0.0015, Math.hypot(uu - DOT.cx, vv - DOT.cy) - DOT.r);
+      a += inPad * (1 - inDot);
+    }
+    const i = (y * size + x) * 4;
+    buf[i] = buf[i + 1] = buf[i + 2] = 255;
+    buf[i + 3] = Math.round((a / (S * S)) * 255);
+  }
+  write(join(root, "icons", "icon-monochrome-512.png"), size, size, buf);
+}
 
 // Splash screens: the app's dark background, centred rounded logo. Portrait + landscape.
 const DEVICES = [[440, 956, 3], [402, 874, 3], [430, 932, 3], [393, 852, 3], [428, 926, 3], [390, 844, 3], [375, 812, 3], [414, 896, 3], [414, 896, 2], [375, 667, 2]];

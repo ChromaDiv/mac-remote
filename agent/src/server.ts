@@ -46,7 +46,8 @@ export interface Conn {
   /** Hard-kill after a close that didn't complete. */
   terminate(): void;
   onMessage(fn: (data: Buffer | string, isBinary: boolean) => void): void;
-  onClose(fn: () => void): void;
+  /** `why` is a short reason for the log when the transport knows it. */
+  onClose(fn: (why?: string) => void): void;
 }
 
 /** Wrap a `ws` WebSocket as a Conn. */
@@ -64,7 +65,10 @@ export function wsConn(ws: WebSocket, req: IncomingMessage): Conn {
       const buf = Array.isArray(data) ? Buffer.concat(data) : Buffer.isBuffer(data) ? data : Buffer.from(data as ArrayBuffer);
       fn(isBinary ? buf : buf.toString(), isBinary);
     }),
-    onClose: (fn) => { ws.on("close", fn); ws.on("error", fn); },
+    onClose: (fn) => {
+      ws.on("close", (code) => fn(code === 1000 || code === 1001 ? "closed by the phone" : `closed (${code})`));
+      ws.on("error", (e) => fn(`error: ${e.message}`));
+    },
   };
 }
 
@@ -280,10 +284,11 @@ class Session {
       if (Date.now() - this.lastSeen > HEARTBEAT_TIMEOUT_MS) this.close(CLOSE.HEARTBEAT_TIMEOUT, "Heartbeat timeout");
     }, 1000));
     conn.onMessage((data, isBinary) => this.onMessage(data, isBinary));
-    conn.onClose(() => this.cleanup());
+    conn.onClose((why) => this.cleanup(why));
   }
 
   close(code: number, reason: string): void {
+    this.closeReason = reason;
     try { this.conn.close(code, reason); } catch { /* already closed */ }
     // Don't wait for the closing handshake to release held input.
     this.cleanup();
@@ -291,12 +296,13 @@ class Session {
   }
 
   private cleaned = false;
-  private cleanup(): void {
+  private closeReason: string | null = null;
+  private cleanup(why?: string): void {
     if (this.cleaned) return;
     this.cleaned = true;
     for (const t of this.timers) clearTimeout(t);
     if (this.authed) {
-      log.info(`Disconnected ${this.who}`);
+      log.info(`Disconnected ${this.who} (${this.closeReason ?? why ?? "connection closed"})`);
       emit({ ev: "phone", connected: false, who: this.who });
     }
     this.server.ended(this);

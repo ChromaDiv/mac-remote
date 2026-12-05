@@ -11,8 +11,10 @@ const out = (m: string) => (EVENTS ? console.error(m) : console.log(m));
 
 /** Machine-readable status for the menu bar app. No-op unless --events. */
 export function emit(ev: Record<string, unknown>): void {
-  if (EVENTS) process.stdout.write(JSON.stringify(ev) + "\n");
+  // The app may already be gone (quitting, updating): never crash over a status line.
+  if (EVENTS && process.stdout.writable) process.stdout.write(JSON.stringify(ev) + "\n");
 }
+if (EVENTS) process.stdout.on("error", () => { /* app closed the pipe */ });
 
 export const log = {
   info: (m: string) => out(`${c(90, ts())} ${m}`),

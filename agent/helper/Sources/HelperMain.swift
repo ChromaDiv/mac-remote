@@ -147,7 +147,10 @@ func helperMain() -> Never {
     termSource.setEventHandler { Input.shared.releaseAll(); exit(0) }
     termSource.resume()
 
+    // Injecting input is latency critical: opt out of App Nap and timer coalescing.
+    let activity = ProcessInfo.processInfo.beginActivity(
+        options: [.userInitiated, .latencyCritical], reason: "Injecting input from the phone")
     Out.send(["ready": true, "version": VERSION, "permissions": Permissions.status()])
-    RunLoop.main.run()
+    withExtendedLifetime(activity) { RunLoop.main.run() }
     exit(0)
 }

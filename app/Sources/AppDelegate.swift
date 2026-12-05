@@ -4,6 +4,8 @@ import ServiceManagement
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let agent = Agent()
     private var statusItem: NSStatusItem!
+    /// Held for the app's lifetime: keeps macOS from napping the app (and the agent it runs).
+    private var activity: NSObjectProtocol?
     private lazy var setup: SetupWindowController = {
         let c = SetupWindowController(agent: agent)
         c.onAccessibilityGranted = { [weak self] in self?.agent.restart() }
@@ -11,6 +13,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        activity = ProcessInfo.processInfo.beginActivity(
+            options: [.userInitiated, .latencyCritical],
+            reason: "Mac Remote relays input from your iPhone in real time")
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.image = Menu.icon(connected: false)
         statusItem.button?.toolTip = "Mac Remote"

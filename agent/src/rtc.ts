@@ -28,6 +28,8 @@ const MAX_PENDING = 4;
 /** A negotiation that hasn't opened its data channels by then is abandoned. */
 const SETUP_TIMEOUT_MS = 20_000;
 const KEEPALIVE_MS = 25_000;
+/** How long a momentarily interrupted connection may take to recover before it's dropped. */
+const DISCONNECT_GRACE_MS = 10_000;
 
 export type RelayStatus = "off" | "connecting" | "online" | "offline";
 
@@ -210,9 +212,10 @@ export class RtcListener {
 /** A session's view of one WebRTC connection: JSON on `ctl`, pointer frames on `ptr`. */
 class RtcConn implements Conn {
   readonly unorderedFrames = true;
+  private graceTimer: NodeJS.Timeout | null = null;
   readonly who: string;
   private closed = false;
-  private closeFns: (() => void)[] = [];
+  private closeFns: ((why: string) => void)[] = [];
   private msgFn: ((data: Buffer | string, isBinary: boolean) => void) | null = null;
   private nextChunkId = 1;
   private reassembler = new Reassembler();
@@ -228,10 +231,23 @@ class RtcConn implements Conn {
         this.msgFn?.(Buffer.isBuffer(m) ? m : Buffer.from(m), true);
       }
     });
-    ctl.onClosed(() => this.ended());
-    ctl.onError(() => this.ended());
+    ctl.onClosed(() => this.ended("closed by the phone"));
+    ctl.onError((e) => this.ended(`channel error: ${e}`));
+    // "disconnected" is usually a momentary loss (the iPhone's Wi-Fi napping to save power, a
+    // roaming blip) that ICE recovers from on its own, so give it time instead of dropping the
+    // session. A real loss ends up "failed", or the session's heartbeat times out first.
     p.pc.onStateChange((state) => {
-      if (state === "failed" || state === "closed" || state === "disconnected") this.ended();
+      if (state === "connected") {
+        if (this.graceTimer) { clearTimeout(this.graceTimer); this.graceTimer = null; log.info(`${this.who}: connection recovered`); }
+      } else if (state === "disconnected") {
+        if (!this.graceTimer) {
+          log.info(`${this.who}: connection interrupted, waiting for it to recover`);
+          this.graceTimer = setTimeout(() => this.ended("network lost"), DISCONNECT_GRACE_MS);
+          this.graceTimer.unref();
+        }
+      } else if (state === "failed" || state === "closed") {
+        this.ended(state === "failed" ? "network lost" : "closed by the phone");
+      }
     });
     this.wirePointer();
   }
@@ -261,26 +277,27 @@ class RtcConn implements Conn {
     if (this.closed) return;
     // No close codes on data channels: tell the client why, then close.
     try { this.p.ctl?.sendMessage(JSON.stringify({ t: "close", code, reason })); } catch { /* closing */ }
-    setTimeout(() => this.ended(), 150).unref();
+    setTimeout(() => this.ended(reason), 150).unref();
   }
 
   terminate(): void {
-    this.ended();
+    this.ended("terminated");
   }
 
   onMessage(fn: (data: Buffer | string, isBinary: boolean) => void): void {
     this.msgFn = fn;
   }
 
-  onClose(fn: () => void): void {
+  onClose(fn: (why: string) => void): void {
     this.closeFns.push(fn);
   }
 
-  private ended(): void {
+  private ended(why: string): void {
     if (this.closed) return;
     this.closed = true;
+    if (this.graceTimer) clearTimeout(this.graceTimer);
     this.release();
-    for (const fn of this.closeFns) fn();
+    for (const fn of this.closeFns) fn(why);
   }
 }
 

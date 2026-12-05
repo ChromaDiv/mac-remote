@@ -82,7 +82,7 @@ function TabButton({ icon, label, active, onClick }: { icon: IconName; label: st
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={cx(
-        "flex min-w-0 flex-1 flex-col items-center justify-start gap-[3px] pt-[7px] transition-colors duration-150",
+        "flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] transition-colors duration-150",
         active ? "text-accent" : "text-[var(--tab-inactive)] active:opacity-50",
       )}
     >

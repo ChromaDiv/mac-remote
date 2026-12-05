@@ -128,10 +128,10 @@ function Shell() {
   const wallpaper = settings.wallpaper;
 
   return (
-    <div className={`flex h-full flex-col bg-bg ${wallpaper !== "none" ? `wall-${wallpaper}` : ""}`}>
-      <header className="safe-top safe-x glass control z-20 shrink-0 border-b border-line">
-        <div className="flex h-12 items-center justify-between px-4">
-          <h1 className="text-[17px] font-semibold tracking-tight">{PANEL_META[active].label}</h1>
+    <div className={`relative flex h-full flex-col ${wallpaper !== "none" ? `bg-bg wall-${wallpaper}` : "app-bg"}`}>
+      <header className="safe-top safe-x control z-20 shrink-0">
+        <div className="flex h-[54px] items-center justify-between gap-3 pl-5 pr-4 landscape:h-11">
+          <h1 key={active} className="fade-in truncate text-[28px] font-bold leading-none tracking-[-0.02em] landscape:text-[20px]">{PANEL_META[active].label}</h1>
           <ConnectionPill />
         </div>
       </header>

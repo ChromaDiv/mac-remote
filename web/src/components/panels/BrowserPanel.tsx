@@ -36,7 +36,7 @@ function Grid({ items }: { items: B[] }) {
   return (
     <div className="grid grid-cols-3 gap-2">
       {items.map((b) => (
-        <Pressable key={b.label} repeat={b.repeat} onPress={() => sendKey({ k: b.k, ch: b.ch }, b.mods)} className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl bg-surface shadow-[var(--shadow)]">
+        <Pressable key={b.label} repeat={b.repeat} onPress={() => sendKey({ k: b.k, ch: b.ch }, b.mods)} className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-[20px] bg-surface">
           {b.icon && <Icon name={b.icon} size={22} />}
           <span className="text-[12px] font-medium text-fg-2">{b.label}</span>
         </Pressable>

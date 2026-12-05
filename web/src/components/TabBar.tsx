@@ -36,8 +36,12 @@ export function TabBar({ panels, active, onSelect }: { panels: PanelId[]; active
 
   return (
     <>
-      <nav className="glass safe-bottom safe-x control z-20 shrink-0 border-t border-line">
-        <div className="flex h-[54px] items-stretch">
+      {/* Floating Liquid Glass bar above the home indicator; content scrolls underneath it. */}
+      <nav
+        className="glass-float safe-x control absolute inset-x-3 z-30 mx-auto max-w-[520px] rounded-[30px] p-1.5"
+        style={{ bottom: "var(--tabbar-gap)", height: "var(--tabbar-h)" }}
+      >
+        <div className="flex h-full items-stretch gap-0.5">
           {tabs.map((p) => (
             <TabButton key={p} icon={PANEL_META[p].icon} label={PANEL_META[p].label} active={p === active} onClick={() => select(p)} />
           ))}
@@ -59,8 +63,8 @@ export function TabBar({ panels, active, onSelect }: { panels: PanelId[]; active
               type="button"
               onClick={() => select(p)}
               className={cx(
-                "control flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl text-[13px] font-medium",
-                p === active ? "bg-accent text-white" : "bg-surface-2",
+                "pressable control flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-[22px] text-[13px] font-semibold",
+                p === active ? "bg-accent text-white" : "bg-surface",
               )}
             >
               <Icon name={PANEL_META[p].icon} size={26} />
@@ -79,10 +83,21 @@ function TabButton({ icon, label, active, onClick }: { icon: IconName; label: st
       type="button"
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={cx("flex flex-1 flex-col items-center justify-center gap-0.5 transition-colors", active ? "text-accent" : "text-fg-2")}
+      className={cx(
+        "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-[24px] transition-all duration-300 ease-[cubic-bezier(0.2,1,0.3,1)]",
+        active ? "text-accent" : "text-fg-2 active:scale-95",
+      )}
     >
-      <Icon name={icon} size={24} />
-      <span className="text-[10px] font-medium">{label}</span>
+      {/* The active tab sits on a lens of its own tint. */}
+      <span
+        aria-hidden
+        className={cx(
+          "absolute inset-0 rounded-[24px] transition-all duration-300 ease-[cubic-bezier(0.2,1,0.3,1)]",
+          active ? "scale-100 bg-accent/[0.13] opacity-100" : "scale-75 opacity-0",
+        )}
+      />
+      <span className={cx("relative transition-transform duration-300", active && "-translate-y-px scale-110")}><Icon name={icon} size={23} /></span>
+      <span className="relative w-full truncate px-0.5 text-center text-[10px] font-semibold tracking-tight">{label}</span>
     </button>
   );
 }

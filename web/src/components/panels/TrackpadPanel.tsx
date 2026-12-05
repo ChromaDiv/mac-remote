@@ -21,19 +21,19 @@ export function TrackpadPanel() {
   const left = settings.leftHanded;
 
   return (
-    <div className="panel-in flex h-full flex-col gap-2 p-2 landscape:flex-row">
-      <div className={cx("flex min-h-0 flex-1 gap-2", left && "flex-row-reverse")}>
+    <div className="panel-in flex h-full flex-col gap-2.5 px-3 pt-1 pb-[calc(var(--tabbar-space)+2px)] landscape:flex-row">
+      <div className={cx("flex min-h-0 flex-1 gap-2.5", left && "flex-row-reverse")}>
         {air ? <AirSurface /> : <Surface />}
         {settings.showScrollStrip && <ScrollStrip />}
       </div>
-      <div className="flex shrink-0 flex-col gap-2 landscape:w-[42%]">
+      <div className="flex shrink-0 flex-col gap-2.5 landscape:w-[42%]">
         {settings.showMouseButtons && <MouseButtons leftHanded={left} />}
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1"><ModifierBar compact /></div>
           <button
             type="button"
             onClick={() => setAir((a) => !a)}
-            className={cx("control flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold", air ? "bg-accent text-white" : "bg-surface shadow-[var(--shadow)]")}
+            className={cx("pressable control flex h-11 shrink-0 items-center gap-1.5 rounded-[14px] px-3.5 text-[13px] font-semibold", air ? "bg-accent text-white" : "bg-surface")}
           >
             <Icon name="air" size={18} /> Air
           </button>
@@ -55,10 +55,58 @@ function useRipples() {
   return { ripples, add };
 }
 
+const HINT_KEY = "macremote.trackpadHintSeen";
+
+/**
+ * A soft light under each finger. Updated straight on the DOM from pointer events (no React
+ * re-render per move), so it tracks at full frame rate.
+ */
+function useTouchGlow() {
+  const layer = useRef<HTMLDivElement>(null);
+  const glows = useRef(new Map<number, HTMLSpanElement>());
+  const place = (el: HTMLSpanElement, x: number, y: number) => { el.style.transform = `translate3d(${x}px, ${y}px, 0)`; };
+  return {
+    layer,
+    down(id: number, x: number, y: number) {
+      const host = layer.current;
+      if (!host) return;
+      const el = document.createElement("span");
+      el.className = "touch-glow";
+      place(el, x, y);
+      host.appendChild(el);
+      glows.current.set(id, el);
+    },
+    move(id: number, x: number, y: number) {
+      const el = glows.current.get(id);
+      if (el) place(el, x, y);
+    },
+    up(id: number) {
+      const el = glows.current.get(id);
+      if (!el) return;
+      glows.current.delete(id);
+      el.style.opacity = "0";
+      setTimeout(() => el.remove(), 300);
+    },
+  };
+}
+
+const GESTURES: [string, string][] = [
+  ["Tap", "Click"],
+  ["Two-finger tap", "Right-click"],
+  ["Two fingers", "Scroll"],
+  ["Pinch", "Zoom"],
+  ["Three fingers", "Drag"],
+  ["Double-tap & hold", "Drag"],
+];
+
 function Surface() {
   const ref = useRef<HTMLDivElement>(null);
   const { ripples, add } = useRipples();
-  const [hint, setHint] = useState(true);
+  const glow = useTouchGlow();
+  // The gesture guide shows until the trackpad is first used, then stays out of the way.
+  const [hint, setHint] = useState(() => {
+    try { return localStorage.getItem(HINT_KEY) !== "1"; } catch { return true; }
+  });
   const lastPos = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
   const engine = useMemo(
@@ -93,14 +141,18 @@ function Surface() {
   return (
     <div
       ref={ref}
-      className="control no-touch pad-grid relative min-h-0 flex-1 overflow-hidden rounded-3xl shadow-[var(--shadow)]"
+      className="control no-touch pad-surface relative min-h-0 flex-1 overflow-hidden rounded-[30px]"
       onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => {
         e.preventDefault();
         capture(ref.current, e.pointerId);
         unlockAudio();
-        setHint(false);
+        if (hint) {
+          setHint(false);
+          try { localStorage.setItem(HINT_KEY, "1"); } catch { /* private mode */ }
+        }
         lastPos.current = local(e);
+        glow.down(e.pointerId, lastPos.current.x, lastPos.current.y);
         engine.down(e.pointerId, e.clientX, e.clientY, e.timeStamp);
       }}
       onPointerMove={(e) => {
@@ -108,17 +160,27 @@ function Surface() {
         const events = (e.nativeEvent as PointerEvent).getCoalescedEvents?.() ?? [];
         if (events.length > 1) for (const ce of events) engine.move(e.pointerId, ce.clientX, ce.clientY, ce.timeStamp);
         else engine.move(e.pointerId, e.clientX, e.clientY, e.timeStamp);
+        const p = local(e);
+        glow.move(e.pointerId, p.x, p.y);
       }}
-      onPointerUp={(e) => { lastPos.current = local(e); engine.up(e.pointerId, e.timeStamp); }}
-      onPointerCancel={(e) => engine.up(e.pointerId, e.timeStamp, true)}
+      onPointerUp={(e) => { lastPos.current = local(e); glow.up(e.pointerId); engine.up(e.pointerId, e.timeStamp); }}
+      onPointerCancel={(e) => { glow.up(e.pointerId); engine.up(e.pointerId, e.timeStamp, true); }}
     >
+      <div ref={glow.layer} className="pointer-events-none absolute inset-0" aria-hidden />
       {ripples.map((r) => <span key={r.id} className="ripple" style={{ left: r.x, top: r.y }} />)}
       {hint && (
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 text-center text-[13px] text-fg-2">
-          <Icon name="hand" size={30} />
-          <p>Tap to click · two-finger tap = right click</p>
-          <p>Two fingers to scroll · pinch to zoom · three to drag</p>
-          <p>Double-tap and hold to drag</p>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-5 px-5 text-center">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-accent/[0.12] text-accent shadow-[inset_0_0_0_0.5px_color-mix(in_srgb,var(--accent)_30%,transparent)]">
+            <Icon name="hand" size={28} />
+          </div>
+          <div className="grid w-full max-w-[300px] grid-cols-2 gap-2">
+            {GESTURES.map(([g, a]) => (
+              <div key={g} className="rounded-[14px] bg-surface-2/60 px-3 py-2 text-left shadow-[inset_0_0_0_0.5px_var(--hairline)]">
+                <div className="text-[12px] font-semibold text-fg">{a}</div>
+                <div className="text-[11px] text-fg-2">{g}</div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>
@@ -130,7 +192,7 @@ function ScrollStrip() {
   const st = useRef({ id: -1, y: 0 });
   return (
     <div
-      className="control no-touch relative flex w-12 shrink-0 flex-col items-center justify-between rounded-3xl bg-surface py-3 text-fg-2 shadow-[var(--shadow)]"
+      className="control no-touch card relative flex w-11 shrink-0 flex-col items-center justify-between rounded-[22px] py-3 text-fg-2"
       onPointerDown={(e) => {
         capture(e.currentTarget, e.pointerId);
         st.current = { id: e.pointerId, y: e.clientY };
@@ -146,7 +208,7 @@ function ScrollStrip() {
       onPointerCancel={() => { st.current.id = -1; }}
     >
       <Icon name="up" size={18} />
-      <div className="flex flex-col gap-1.5">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="h-1 w-5 rounded-full bg-surface-3" />)}</div>
+      <div className="flex flex-col gap-[7px]">{[0, 1, 2, 3, 4, 5, 6].map((i) => <span key={i} className="h-[3px] w-4 rounded-full bg-fg-2/25" />)}</div>
       <Icon name="down" size={18} />
     </div>
   );
@@ -186,23 +248,25 @@ function MouseButtons({ leftHanded }: { leftHanded: boolean }) {
 
   const order: MouseButton[] = leftHanded ? ["right", "middle", "left"] : ["left", "middle", "right"];
   return (
-    <div className="control no-touch flex h-16 gap-2 landscape:h-24">
-      {order.map((b) => (
+    <div className="control no-touch keycap flex h-[60px] overflow-hidden rounded-[22px] landscape:h-24">
+      {order.map((b, i) => (
         <div
           key={b}
           role="button"
           aria-label={`${b} mouse button`}
           className={cx(
-            "pressable flex items-center justify-center rounded-2xl text-[13px] font-semibold shadow-[var(--shadow)]",
-            b === "middle" ? "w-16" : "flex-1",
-            locked === b ? "bg-accent text-white" : "bg-surface text-fg-2",
+            "flex items-center justify-center text-[13px] font-semibold transition-[background-color,color] duration-100",
+            b === "middle" ? "w-14" : "flex-1",
+            i > 0 && "border-l border-line",
+            locked === b ? "accent-fill text-white" : pressed === b ? "bg-[var(--key-pressed)] text-fg" : "text-fg-2",
           )}
-          data-pressed={pressed === b}
           onPointerDown={(e) => { capture(e.currentTarget, e.pointerId); down(b); }}
           onPointerUp={() => up(false)}
           onPointerCancel={() => up(true)}
         >
-          {locked === b ? <span className="flex items-center gap-1"><Icon name="lock" size={14} />Locked</span> : b === "middle" ? "•" : b === "left" ? "Left" : "Right"}
+          {locked === b
+            ? <span className="flex items-center gap-1"><Icon name="lock" size={14} />Locked</span>
+            : b === "middle" ? <span className="h-1.5 w-1.5 rounded-full bg-current opacity-60" /> : b === "left" ? "Left" : "Right"}
         </div>
       ))}
     </div>
@@ -262,10 +326,10 @@ function AirSurface() {
   }
   if (perm === "unknown") {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 rounded-3xl bg-surface p-6 text-center shadow-[var(--shadow)]">
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 card rounded-[30px] p-6 text-center">
         <Icon name="air" size={36} />
         <p className="text-[15px] text-fg-2">Air mouse uses your iPhone’s gyroscope to move the pointer.</p>
-        <button type="button" className="control min-h-12 rounded-2xl bg-accent px-6 font-semibold text-white" onClick={request}>Enable motion access</button>
+        <button type="button" className="pressable control min-h-[52px] rounded-[18px] bg-accent px-6 font-semibold text-white" onClick={request}>Enable motion access</button>
       </div>
     );
   }
@@ -275,7 +339,7 @@ function AirSurface() {
 
   return (
     <div
-      className={cx("control no-touch flex flex-1 select-none flex-col items-center justify-center gap-3 rounded-3xl text-center shadow-[var(--shadow)] transition-colors", active ? "bg-accent text-white" : "bg-surface text-fg-2")}
+      className={cx("control no-touch flex flex-1 select-none flex-col items-center justify-center gap-3 rounded-[30px] text-center transition-colors", active ? "accent-fill text-white" : "pad-surface text-fg-2")}
       onPointerDown={(e) => {
         capture(e.currentTarget, e.pointerId);
         touch.current = { id: e.pointerId, t: performance.now() };
@@ -300,7 +364,7 @@ function AirSurface() {
 
 function Notice({ title, text }: { title: string; text: string }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-3xl bg-surface p-6 text-center shadow-[var(--shadow)]">
+    <div className="flex flex-1 flex-col items-center justify-center gap-2 card rounded-[30px] p-6 text-center">
       <p className="text-[16px] font-semibold">{title}</p>
       <p className="text-[14px] text-fg-2">{text}</p>
     </div>

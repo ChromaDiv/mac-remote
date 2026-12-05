@@ -35,14 +35,14 @@ export function ConnectionPill() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="control flex h-8 items-center gap-2 rounded-full bg-surface-2 pl-2.5 pr-3 text-[13px] font-medium tabular-nums"
+        className="control keycap flex h-9 shrink-0 items-center gap-2 rounded-full pl-3 pr-3.5 text-[13px] font-semibold tabular-nums transition-transform active:scale-95"
         aria-label={`Connection: ${label}`}
       >
-        <span className={cx("h-2 w-2 rounded-full", color, s.status === "connecting" && "animate-pulse")} />
+        <span className={cx("h-2 w-2 rounded-full", color, s.status === "connecting" && "animate-pulse", s.status === "open" && "live-dot")} />
         {label}
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Connection">
-        <div className="mb-4 space-y-1 rounded-2xl bg-surface-2 p-4 text-[14px]">
+        <div className="mb-4 space-y-2 rounded-[22px] bg-surface-2/70 p-4 text-[14px] shadow-[inset_0_0_0_0.5px_var(--hairline)]">
           <div className="flex justify-between"><span className="text-fg-2">Status</span><span>{label}</span></div>
           <div className="flex justify-between gap-4"><span className="text-fg-2">Mac</span><span className="truncate">{s.host ?? (pairing?.host || pairing?.lan) ?? "—"}</span></div>
           <div className="flex justify-between gap-4"><span className="text-fg-2">Path</span><span className="truncate">{s.status === "open" ? s.via ?? "—" : "—"}</span></div>
@@ -53,15 +53,15 @@ export function ConnectionPill() {
           )}
         </div>
         {pairing && s.status !== "open" && canUseLocalMode(pairing) && (
-          <button type="button" className="control mb-3 min-h-12 w-full rounded-2xl bg-surface-2 font-semibold" onClick={() => openLocalMode(pairing)}>
+          <button type="button" className="pressable control mb-3 min-h-[52px] w-full rounded-[18px] bg-surface font-semibold" onClick={() => openLocalMode(pairing)}>
             Use local mode (same Wi-Fi)
           </button>
         )}
         <div className="flex gap-3">
-          <button type="button" className="control min-h-12 flex-1 rounded-2xl bg-accent font-semibold text-white" onClick={() => { getTransport()?.reconnectNow(); if (s.status === "open") getTransport()?.resume(); setOpen(false); }}>
+          <button type="button" className="pressable control min-h-[52px] flex-1 rounded-[18px] bg-accent font-semibold text-white" onClick={() => { getTransport()?.reconnectNow(); if (s.status === "open") getTransport()?.resume(); setOpen(false); }}>
             Reconnect
           </button>
-          <button type="button" className="control min-h-12 flex-1 rounded-2xl bg-surface-2 font-semibold text-danger" onClick={() => { setOpen(false); savePairing(null); }}>
+          <button type="button" className="pressable control min-h-[52px] flex-1 rounded-[18px] bg-surface font-semibold text-danger" onClick={() => { setOpen(false); savePairing(null); }}>
             Unpair
           </button>
         </div>
@@ -89,7 +89,7 @@ export function ConnectionBanner() {
   if (!show) return null;
   const secs = s.nextRetryAt ? Math.max(0, Math.ceil((s.nextRetryAt - now) / 1000)) : 0;
   return (
-    <div className="control fade-in z-10 flex items-center justify-between gap-3 bg-warn/15 px-4 py-2 text-[13px]">
+    <div className="control fade-in z-10 mx-3 mb-1 flex items-center justify-between gap-3 rounded-[20px] bg-warn/15 px-3.5 py-2 text-[13px] font-medium shadow-[inset_0_0_0_0.5px_color-mix(in_srgb,var(--warn)_35%,transparent)]">
       <div className="flex min-w-0 items-center gap-2">
         <Icon name={s.status === "unauthorized" ? "lock" : "reload"} size={16} />
         <span className="truncate">

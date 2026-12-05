@@ -61,8 +61,8 @@ export function PeekPanel() {
   };
 
   return (
-    <div className="panel-in flex h-full flex-col gap-3 p-3">
-      <div className="control no-touch relative min-h-0 flex-1 overflow-hidden rounded-2xl bg-black" onPointerUp={tap}>
+    <div className="panel-in flex h-full flex-col gap-3 px-3 pt-2 pb-[calc(var(--tabbar-space)+4px)]">
+      <div className="control no-touch relative min-h-0 flex-1 overflow-hidden rounded-[26px] bg-black shadow-[var(--shadow-lg)]" onPointerUp={tap}>
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img ref={img} src={src} alt="Mac screen" className="h-full w-full object-contain" draggable={false} />
@@ -83,7 +83,7 @@ export function PeekPanel() {
             <Icon name={paused ? "play" : "pause"} size={14} /> {paused ? "Resume" : "Pause"}
           </button>
         </div>
-        <div className="rounded-2xl bg-surface">
+        <div className="card rounded-[22px]">
           <Row label="Tap also clicks" hint="Otherwise a tap just moves the pointer there"><Toggle value={peekClick} onChange={(v) => settingsStore.set({ peekClick: v })} /></Row>
         </div>
       </div>

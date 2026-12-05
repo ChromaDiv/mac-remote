@@ -6,7 +6,7 @@ import { settingsStore } from "@/lib/settings";
 import { useStore } from "@/lib/store";
 import { usePoll, useRafThrottle } from "@/lib/hooks";
 import { Icon } from "../Icon";
-import { Card, Key, PanelScroll, Pressable, Section, Slider, cx } from "../ui";
+import { Key, PanelScroll, Pressable, Section, Slider, cx } from "../ui";
 
 const fmt = (s?: number) => (s == null || !Number.isFinite(s) ? "" : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`);
 
@@ -26,33 +26,44 @@ export function MediaPanel() {
 
   const track = np?.track;
   const playing = track ? track.state === "playing" : undefined;
+  const showTrack = !!track && (preset.id === "music" || preset.id === "spotify" || !np?.app || track.state === "playing");
+  const title = showTrack ? track!.name || "Unknown track" : np?.windowTitle || np?.app?.name || "Nothing detected";
+  const subtitle = showTrack
+    ? `${track!.artist}${track!.album ? ` — ${track!.album}` : ""} · ${track!.source}`
+    : np?.app ? np.app.name : "Waiting for the Mac…";
 
   return (
     <PanelScroll>
-      <Card className="mb-4 flex items-center gap-3 p-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
-          <Icon name={playing ? "media" : "pause"} size={22} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-[15px] font-semibold">
-            {track && (preset.id === "music" || preset.id === "spotify" || !np?.app || track.state === "playing")
-              ? track.name || "Unknown track"
-              : np?.windowTitle || np?.app?.name || "Nothing detected"}
+      {/* Now playing: an ambient card that takes the accent color, like album art light. */}
+      <div className="card relative mb-5 overflow-hidden rounded-[28px] p-4">
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_120%_at_0%_0%,color-mix(in_srgb,var(--accent)_30%,transparent),transparent_65%),radial-gradient(70%_90%_at_100%_100%,color-mix(in_srgb,var(--accent)_14%,transparent),transparent_70%)]" />
+        <div className="relative flex items-center gap-3.5">
+          <div className="accent-fill flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-[16px] text-white">
+            <Icon name={playing ? "media" : "pause"} size={26} />
           </div>
-          <div className="truncate text-[13px] text-fg-2">
-            {track && (preset.id === "music" || preset.id === "spotify" || track.state === "playing")
-              ? `${track.artist}${track.album ? ` — ${track.album}` : ""} · ${track.source}${track.duration ? ` · ${fmt(track.position)} / ${fmt(track.duration)}` : ""}`
-              : np?.app ? np.app.name : "Waiting for the Mac…"}
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[17px] font-semibold tracking-tight">{title}</div>
+            <div className="truncate text-[13px] text-fg-2">{subtitle}</div>
           </div>
+          <span className="shrink-0 self-start rounded-full bg-surface/70 px-2.5 py-1 text-[11px] font-semibold text-fg-2 shadow-[inset_0_0_0_0.5px_var(--hairline)] backdrop-blur">{preset.label}</span>
         </div>
-        <span className="shrink-0 rounded-full bg-surface-2 px-2.5 py-1 text-[11px] font-semibold text-fg-2">{preset.label}</span>
-      </Card>
+        {track?.duration ? (
+          <div className="relative mt-4">
+            <div className="h-[5px] overflow-hidden rounded-full bg-fg-2/20">
+              <div className="h-full rounded-full bg-accent transition-[width] duration-700" style={{ width: `${Math.min(100, ((track.position ?? 0) / track.duration) * 100)}%` }} />
+            </div>
+            <div className="mt-1.5 flex justify-between text-[11px] font-medium tabular-nums text-fg-2">
+              <span>{fmt(track.position)}</span><span>{fmt(track.duration)}</span>
+            </div>
+          </div>
+        ) : null}
+      </div>
 
       {preset.needsFocus && np?.app && (
         <p className="-mt-2 mb-3 px-1 text-[12px] text-fg-2">Keys go to the frontmost app ({np.app.name}). Click the video once if it doesn’t respond.</p>
       )}
 
-      <div className="mb-6 flex items-center justify-between gap-2 px-1">
+      <div className="mb-7 flex items-center justify-between gap-1 px-0.5">
         <RoundButton label="Previous" onPress={() => act(preset.prev)}><Icon name="prev" size={26} /></RoundButton>
         <RoundButton label={`Back ${preset.seekSeconds}s`} onPress={() => act(preset.back)} repeat>
           <Icon name="back10" size={28} />
@@ -67,29 +78,32 @@ export function MediaPanel() {
       </div>
 
       <Section title="Volume">
-        <Card className="flex items-center gap-2 px-3 py-1">
-          <Pressable label="Mute" onPress={() => { media("mute"); setTimeout(refresh, 250); }} className={cx("flex h-11 w-11 items-center justify-center rounded-full", np?.muted ? "text-danger" : "text-fg-2")}>
-            <Icon name={np?.muted ? "mute" : "volume"} size={22} />
-          </Pressable>
-          {vol != null ? (
-            <Slider
-              label="Volume"
-              value={vol}
-              min={0}
-              max={100}
-              onChange={(v) => { setDragging(true); setVol(v); sendVolume(v); }}
-              onCommit={(v) => { getTransport()?.sendJson({ t: "volume", v }); setDragging(false); setTimeout(refresh, 300); }}
-            />
-          ) : (
-            <div className="flex flex-1 gap-2 py-1">
-              <Key wide onPress={() => media("voldown")} repeat>−</Key>
-              <Key wide onPress={() => media("volup")} repeat>+</Key>
+        {vol != null ? (
+          <div className="flex items-center gap-2.5">
+            <Pressable label="Mute" onPress={() => { media("mute"); setTimeout(refresh, 250); }} className={cx("flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[18px] bg-surface", np?.muted ? "text-danger" : "text-fg")}>
+              <Icon name={np?.muted ? "mute" : "volume"} size={22} />
+            </Pressable>
+            <div className="relative min-w-0 flex-1">
+              <Slider
+                fat
+                label="Volume"
+                value={vol}
+                min={0}
+                max={100}
+                onChange={(v) => { setDragging(true); setVol(v); sendVolume(v); }}
+                onCommit={(v) => { getTransport()?.sendJson({ t: "volume", v }); setDragging(false); setTimeout(refresh, 300); }}
+              />
+              <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[15px] font-semibold tabular-nums text-fg mix-blend-normal">{vol}</span>
             </div>
-          )}
-          <span className="w-9 text-right text-[13px] tabular-nums text-fg-2">{vol ?? ""}</span>
-        </Card>
+          </div>
+        ) : (
+          <div className="flex gap-2">
+            <Key wide onPress={() => media("voldown")} repeat>−</Key>
+            <Key wide onPress={() => media("volup")} repeat>+</Key>
+          </div>
+        )}
         {vol != null && (
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2.5 flex gap-2">
             <Key wide onPress={() => media("voldown")} repeat>Volume −</Key>
             <Key wide onPress={() => media("volup")} repeat>Volume +</Key>
           </div>
@@ -111,7 +125,7 @@ export function MediaPanel() {
               key={id ?? "auto"}
               type="button"
               onClick={() => settingsStore.set({ presetOverride: id })}
-              className={cx("control min-h-9 rounded-full px-3.5 text-[13px] font-semibold", override === id ? "bg-accent text-white" : "bg-surface shadow-[var(--shadow)]")}
+              className={cx("pressable control min-h-9 rounded-full px-3.5 text-[13px] font-semibold", override === id ? "bg-accent text-white" : "bg-surface")}
             >
               {id ? getPreset(id).label : `Auto${!override ? ` (${resolvePreset(np).label})` : ""}`}
             </button>
@@ -129,7 +143,7 @@ function RoundButton({ children, onPress, big, label, repeat }: { children: Reac
       label={label}
       onPress={onPress}
       repeat={repeat}
-      className={cx("flex items-center justify-center rounded-full shadow-[var(--shadow)]", big ? "h-20 w-20 bg-accent text-white" : "h-14 w-14 bg-surface")}
+      className={cx("flex items-center justify-center rounded-full", big ? "h-[84px] w-[84px] bg-accent text-white" : "h-[58px] w-[58px] bg-surface")}
     >
       {children}
     </Pressable>

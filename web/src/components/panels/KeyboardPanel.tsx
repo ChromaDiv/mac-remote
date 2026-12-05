@@ -27,8 +27,8 @@ export function ModifierBar({ compact }: { compact?: boolean }) {
             onPress={() => toggleMod(m)}
             onLongPress={() => tapModAlone(m)}
             className={cx(
-              "relative flex h-11 flex-1 items-center justify-center gap-1 rounded-xl text-[15px] font-semibold shadow-[var(--shadow)]",
-              isLocked ? "bg-accent text-white" : isArmed ? "bg-accent/20 text-accent ring-2 ring-accent" : "bg-surface",
+              "relative flex h-11 flex-1 items-center justify-center gap-1 rounded-[14px] text-[15px] font-semibold",
+              isLocked ? "bg-accent text-white" : isArmed ? "bg-accent/15 text-accent shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-surface",
             )}
           >
             <span className="text-[17px]">{MOD_SYMBOL[m]}</span>
@@ -69,7 +69,7 @@ function LiveInput() {
 
   return (
     <div className="mb-4">
-      <div className={cx("relative rounded-2xl bg-surface shadow-[var(--shadow)] transition-shadow", focused && "ring-2 ring-accent")}>
+      <div className={cx("card relative rounded-[22px] transition-shadow", focused && "shadow-[0_0_0_2px_var(--accent)]")}>
         <textarea
           ref={ref}
           defaultValue={SENTINEL}
@@ -98,7 +98,7 @@ function LiveInput() {
           }}
         />
         {!focused && (
-          <button type="button" className="control absolute inset-0 flex items-center justify-center gap-2 rounded-2xl text-[15px] font-medium text-fg-2" onClick={() => ref.current?.focus()}>
+          <button type="button" className="control absolute inset-0 flex items-center justify-center gap-2 rounded-[20px] text-[15px] font-medium text-fg-2" onClick={() => ref.current?.focus()}>
             <Icon name="keyboard" size={20} /> Tap to type on your Mac
           </button>
         )}
@@ -181,7 +181,7 @@ export function KeyboardPanel() {
 
 export function ShortcutButton({ label, combo, onPress, onLongPress }: { label: string; combo: string; onPress: () => void; onLongPress?: () => void }) {
   return (
-    <Pressable onPress={onPress} onLongPress={onLongPress} className="flex min-h-16 flex-col items-center justify-center rounded-2xl bg-surface px-1 shadow-[var(--shadow)]">
+    <Pressable onPress={onPress} onLongPress={onLongPress} className="flex min-h-16 flex-col items-center justify-center rounded-[18px] bg-surface px-1">
       <span className="text-[16px] font-semibold tracking-wide">{combo}</span>
       <span className="mt-0.5 line-clamp-1 text-[11px] text-fg-2">{label}</span>
     </Pressable>
@@ -207,14 +207,14 @@ function ShortcutEditor({ value, onClose }: { value: CustomShortcut | null; onCl
   return (
     <Sheet open onClose={onClose} title={exists ? "Edit shortcut" : "New shortcut"}>
       <div className="space-y-3">
-        <input className="w-full rounded-xl bg-surface-2 px-4 py-3 outline-none" placeholder="Label (e.g. Comment line)" value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} />
+        <input className="w-full rounded-[14px] bg-surface-2 px-4 py-3 outline-none" placeholder="Label (e.g. Comment line)" value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} />
         <div className="flex gap-2">
           {MODS.map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => setDraft({ ...draft, mods: draft.mods.includes(m) ? draft.mods.filter((x) => x !== m) : [...draft.mods, m] })}
-              className={cx("control h-11 flex-1 rounded-xl text-[15px] font-semibold", draft.mods.includes(m) ? "bg-accent text-white" : "bg-surface-2")}
+              className={cx("control h-11 flex-1 rounded-[14px] text-[15px] font-semibold", draft.mods.includes(m) ? "bg-accent text-white" : "bg-surface-2")}
             >
               {MOD_SYMBOL[m]} {MOD_NAME[m]}
             </button>
@@ -222,7 +222,7 @@ function ShortcutEditor({ value, onClose }: { value: CustomShortcut | null; onCl
         </div>
         <div className="flex gap-2">
           <input
-            className="w-20 rounded-xl bg-surface-2 px-4 py-3 text-center outline-none"
+            className="w-20 rounded-[14px] bg-surface-2 px-4 py-3 text-center outline-none"
             placeholder="Key"
             maxLength={2}
             autoCapitalize="none"
@@ -230,7 +230,7 @@ function ShortcutEditor({ value, onClose }: { value: CustomShortcut | null; onCl
             onChange={(e) => setDraft({ ...draft, ch: e.target.value.slice(-1).toLowerCase(), k: undefined })}
           />
           <select
-            className="flex-1 rounded-xl bg-surface-2 px-3 outline-none"
+            className="flex-1 rounded-[14px] bg-surface-2 px-3 outline-none"
             value={draft.k ?? ""}
             onChange={(e) => setDraft({ ...draft, k: (e.target.value || undefined) as NamedKey | undefined, ch: e.target.value ? undefined : draft.ch })}
           >
@@ -241,11 +241,11 @@ function ShortcutEditor({ value, onClose }: { value: CustomShortcut | null; onCl
         <p className="text-center text-[20px] font-semibold">{keyValue ? comboLabel(draft) : "—"}</p>
         <div className="flex gap-2">
           {exists && (
-            <button type="button" className="control min-h-12 flex-1 rounded-2xl bg-surface-2 font-semibold text-danger" onClick={() => { settingsStore.set({ shortcuts: settingsStore.get().shortcuts.filter((s) => s.id !== draft.id) }); onClose(); }}>
+            <button type="button" className="pressable control min-h-12 flex-1 rounded-[20px] bg-surface-2 font-semibold text-danger" onClick={() => { settingsStore.set({ shortcuts: settingsStore.get().shortcuts.filter((s) => s.id !== draft.id) }); onClose(); }}>
               Delete
             </button>
           )}
-          <button type="button" className="control min-h-12 flex-1 rounded-2xl bg-accent font-semibold text-white" onClick={save}>Save</button>
+          <button type="button" className="pressable control min-h-12 flex-1 rounded-[20px] bg-accent font-semibold text-white" onClick={save}>Save</button>
         </div>
       </div>
     </Sheet>

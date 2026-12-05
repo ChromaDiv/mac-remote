@@ -135,12 +135,12 @@ export function ClipboardPanel() {
           <Card className="p-3">
             {mac.imagePng ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={`data:image/png;base64,${mac.imagePng}`} alt="Mac clipboard" className="mb-2 max-h-64 w-full rounded-xl object-contain" />
+              <img src={`data:image/png;base64,${mac.imagePng}`} alt="Mac clipboard" className="mb-2 max-h-64 w-full rounded-[14px] object-contain" />
             ) : null}
             {mac.text ? <p className="mb-2 max-h-48 overflow-auto whitespace-pre-wrap break-words text-[14px]">{mac.text}</p> : null}
             {!mac.text && !mac.imagePng && <p className="mb-2 text-[14px] text-fg-2">The Mac clipboard is empty.</p>}
             {(mac.text || mac.imagePng) && (
-              <button type="button" className="control min-h-11 w-full rounded-xl bg-accent font-semibold text-white" onClick={copyPreview}>
+              <button type="button" className="pressable control min-h-11 w-full rounded-[14px] bg-accent font-semibold text-white" onClick={copyPreview}>
                 Copy {mac.imagePng ? "image" : "text"} to iPhone
               </button>
             )}
@@ -153,7 +153,7 @@ export function ClipboardPanel() {
 
 function BigAction({ icon, label, onClick, disabled }: { icon: Parameters<typeof Icon>[0]["name"]; label: string; onClick: () => void; disabled?: boolean }) {
   return (
-    <button type="button" disabled={disabled} onClick={onClick} className={cx("control flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl bg-surface px-2 text-center text-[13px] font-semibold shadow-[var(--shadow)] transition-transform active:scale-[0.97] disabled:opacity-50")}>
+    <button type="button" disabled={disabled} onClick={onClick} className={cx("pressable control flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-[20px] bg-surface px-2 text-center text-[13px] font-semibold transition-transform active:scale-[0.97] disabled:opacity-50")}>
       <Icon name={icon} size={22} /> {label}
     </button>
   );

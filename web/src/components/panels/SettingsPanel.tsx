@@ -63,7 +63,7 @@ export function SettingsPanel() {
           </div>
           <div className="grid grid-cols-5 gap-2">
             {WALLPAPERS.map((w) => (
-              <button key={w} type="button" onClick={() => set({ wallpaper: w })} className={cx("control flex h-14 flex-col items-center justify-end rounded-xl bg-bg pb-1 text-[10px] font-medium capitalize", w !== "none" && `wall-${w}`, s.wallpaper === w && "ring-2 ring-accent")}>
+              <button key={w} type="button" onClick={() => set({ wallpaper: w })} className={cx("control flex h-14 flex-col items-center justify-end rounded-[14px] bg-bg pb-1 text-[10px] font-medium capitalize", w !== "none" && `wall-${w}`, s.wallpaper === w && "ring-2 ring-accent")}>
                 {w}
               </button>
             ))}
@@ -107,7 +107,7 @@ export function SettingsPanel() {
         </Card>
       </Section>
 
-      <button type="button" className="control mb-4 min-h-12 w-full rounded-2xl bg-surface text-[15px] font-semibold text-danger shadow-[var(--shadow)]" onClick={() => { set({ ...DEFAULT_SETTINGS, snippets: s.snippets, shortcuts: s.shortcuts, favoriteApps: s.favoriteApps }); toast("Settings reset"); }}>
+      <button type="button" className="pressable control mb-4 min-h-12 w-full rounded-[20px] bg-surface text-[15px] font-semibold text-danger" onClick={() => { set({ ...DEFAULT_SETTINGS, snippets: s.snippets, shortcuts: s.shortcuts, favoriteApps: s.favoriteApps }); toast("Settings reset"); }}>
         Reset settings
       </button>
     </PanelScroll>

@@ -20,7 +20,7 @@ export function SnippetsPanel() {
     <PanelScroll>
       <div className="space-y-2">
         {snippets.map((s) => (
-          <Pressable key={s.id} onPress={() => send(s)} onLongPress={() => setEdit(s)} className="flex min-h-16 w-full items-center gap-3 rounded-2xl bg-surface px-4 text-left shadow-[var(--shadow)]">
+          <Pressable key={s.id} onPress={() => send(s)} onLongPress={() => setEdit(s)} className="flex min-h-16 w-full items-center gap-3 rounded-[20px] bg-surface px-4 text-left">
             <Icon name="snippets" size={20} className="shrink-0 text-accent" />
             <div className="min-w-0 flex-1">
               <div className="truncate text-[15px] font-semibold">{s.name}</div>
@@ -28,7 +28,7 @@ export function SnippetsPanel() {
             </div>
           </Pressable>
         ))}
-        <button type="button" className="control flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line text-[15px] font-semibold text-accent" onClick={() => setEdit({ id: uid(), name: "", text: "", pressReturn: false })}>
+        <button type="button" className="pressable control flex min-h-14 w-full items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-line text-[15px] font-semibold text-accent" onClick={() => setEdit({ id: uid(), name: "", text: "", pressReturn: false })}>
           <Icon name="plus" size={18} /> New snippet
         </button>
         <p className="px-1 pt-1 text-[12px] text-fg-2">Tap to type it on the Mac. Long-press to edit or delete.</p>
@@ -54,12 +54,12 @@ function SnippetEditor({ value, onClose }: { value: Snippet | null; onClose: () 
   return (
     <Sheet open onClose={onClose} title={exists ? "Edit snippet" : "New snippet"}>
       <div className="space-y-3">
-        <input className="w-full rounded-xl bg-surface-2 px-4 py-3 outline-none" placeholder="Name" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
-        <textarea className="min-h-28 w-full resize-none rounded-xl bg-surface-2 px-4 py-3 outline-none" placeholder="Text to type" value={d.text} onChange={(e) => setD({ ...d, text: e.target.value })} />
-        <div className="rounded-xl bg-surface-2"><Row label="Press Return after"><Toggle value={d.pressReturn} onChange={(v) => setD({ ...d, pressReturn: v })} /></Row></div>
+        <input className="w-full rounded-[14px] bg-surface-2 px-4 py-3 outline-none" placeholder="Name" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
+        <textarea className="min-h-28 w-full resize-none rounded-[14px] bg-surface-2 px-4 py-3 outline-none" placeholder="Text to type" value={d.text} onChange={(e) => setD({ ...d, text: e.target.value })} />
+        <div className="rounded-[14px] bg-surface-2"><Row label="Press Return after"><Toggle value={d.pressReturn} onChange={(v) => setD({ ...d, pressReturn: v })} /></Row></div>
         <div className="flex gap-2">
-          {exists && <button type="button" className="control min-h-12 flex-1 rounded-2xl bg-surface-2 font-semibold text-danger" onClick={() => { settingsStore.set({ snippets: list.filter((s) => s.id !== d.id) }); onClose(); }}>Delete</button>}
-          <button type="button" className="control min-h-12 flex-1 rounded-2xl bg-accent font-semibold text-white" onClick={save}>Save</button>
+          {exists && <button type="button" className="pressable control min-h-12 flex-1 rounded-[20px] bg-surface-2 font-semibold text-danger" onClick={() => { settingsStore.set({ snippets: list.filter((s) => s.id !== d.id) }); onClose(); }}>Delete</button>}
+          <button type="button" className="pressable control min-h-12 flex-1 rounded-[20px] bg-accent font-semibold text-white" onClick={save}>Save</button>
         </div>
       </div>
     </Sheet>

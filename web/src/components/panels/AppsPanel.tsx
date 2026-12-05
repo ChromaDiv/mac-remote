@@ -71,7 +71,7 @@ export function AppsPanel() {
       >
         <div className="grid grid-cols-4 gap-3">
           {favApps.map((a) => (
-            <Pressable key={a.bundleId} onPress={() => act(() => request("launch", { bundleId: a.bundleId }), `Opening ${a.name}`)} className="flex flex-col items-center gap-1 rounded-2xl py-2">
+            <Pressable key={a.bundleId} onPress={() => act(() => request("launch", { bundleId: a.bundleId }), `Opening ${a.name}`)} className="flex flex-col items-center gap-1 rounded-[20px] py-2">
               <AppIcon bundleId={a.bundleId} icon={a.icon} />
               <span className="line-clamp-1 w-full text-center text-[11px]">{a.name}</span>
             </Pressable>
@@ -89,7 +89,7 @@ export function AppsPanel() {
                 key={a.pid}
                 onPress={() => activate(a)}
                 onLongPress={() => setMenu(a)}
-                className={cx("relative flex flex-col items-center gap-1 rounded-2xl py-2", a.active && "bg-accent/12", a.hidden && "opacity-50")}
+                className={cx("relative flex flex-col items-center gap-1 rounded-[20px] py-2", a.active && "bg-accent/12", a.hidden && "opacity-50")}
               >
                 <AppIcon bundleId={a.bundleId} />
                 <span className="line-clamp-1 w-full text-center text-[11px]">{a.name}</span>
@@ -119,7 +119,7 @@ export function AppsPanel() {
               <button
                 key={a.bundleId}
                 type="button"
-                className="control flex min-h-12 w-full items-center gap-3 rounded-xl px-2 text-left active:bg-surface-2"
+                className="pressable control flex min-h-12 w-full items-center gap-3 rounded-[14px] px-2 text-left active:bg-surface-2"
                 onClick={() => settingsStore.set({ favoriteApps: on ? favorites.filter((f) => f !== a.bundleId) : [...favorites, a.bundleId] })}
               >
                 <AppIcon bundleId={a.bundleId} icon={a.icon} size={34} />
@@ -136,7 +136,7 @@ export function AppsPanel() {
 
 function SheetButton({ icon, label, onClick, danger }: { icon: Parameters<typeof Icon>[0]["name"]; label: string; onClick: () => void; danger?: boolean }) {
   return (
-    <button type="button" onClick={onClick} className={cx("control flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface-2 px-4 text-[16px] font-semibold", danger && "text-danger")}>
+    <button type="button" onClick={onClick} className={cx("pressable control flex min-h-12 w-full items-center gap-3 rounded-[20px] bg-surface-2 px-4 text-[16px] font-semibold", danger && "text-danger")}>
       <Icon name={icon} size={20} /> {label}
     </button>
   );

@@ -43,12 +43,18 @@ major="$(sw_vers -productVersion | cut -d. -f1)"
 # Apple Silicon reports x86_64 inside a Rosetta shell, so ask the hardware.
 if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" = "1" ]; then ARCH=arm64; else ARCH=x86_64; fi
 
-BASE="https://github.com/$REPO/releases/latest/download"
+# Resolve "latest" to one version first, so the app and its checksums always come from the same
+# release (two separate "latest" downloads can straddle a new release being published).
+TAG="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest" 2>/dev/null | sed -n 's#.*/releases/tag/##p')"
+case "$TAG" in
+  v[0-9]*) BASE="https://github.com/$REPO/releases/download/$TAG" ;;
+  *) BASE="https://github.com/$REPO/releases/latest/download"; TAG="latest" ;;
+esac
 ZIP="MacRemote-$ARCH.zip"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-say "Downloading Mac Remote for $([ "$ARCH" = arm64 ] && echo "Apple silicon" || echo "Intel")…"
+say "Downloading Mac Remote $TAG for $([ "$ARCH" = arm64 ] && echo "Apple silicon" || echo "Intel")…"
 curl -fL --progress-bar "$BASE/$ZIP" -o "$TMP/$ZIP" || fail "Download failed. Check your internet connection and try again."
 curl -fsSL "$BASE/SHA256SUMS.txt" -o "$TMP/SHA256SUMS.txt" || fail "Couldn't download the checksums."
 (cd "$TMP" && grep " $ZIP\$" SHA256SUMS.txt | shasum -a 256 -c - >/dev/null 2>&1) || fail "The download is corrupted (checksum mismatch). Try again."

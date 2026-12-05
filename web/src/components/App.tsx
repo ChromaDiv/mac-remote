@@ -4,6 +4,7 @@ import { useStore, createStore } from "@/lib/store";
 import { autoPair, initPairing, pairingStore, parsePairing, savePairing } from "@/lib/pairing";
 import { connect, connStore } from "@/lib/remote";
 import { installLifecycle } from "@/lib/lifecycle";
+import { customWallpaperStore, customWallpaperStyle } from "@/lib/wallpaper";
 import "@/lib/device"; // captures Chrome's install prompt early
 import { ACCENTS, orderedPanels, settingsStore, wallpaperOf, type PanelId } from "@/lib/settings";
 import { Pairing } from "./Pairing";
@@ -129,10 +130,11 @@ function Shell() {
   const settings = useStore(settingsStore);
   const visible = orderedPanels(settings).filter((p) => !settings.hiddenPanels.includes(p) || p === "settings");
   const active = visible.includes(panel) ? panel : visible[0];
-  const wallpaper = wallpaperOf(settings);
+  const customImage = useStore(customWallpaperStore, (s) => s.image);
+  const wallpaper = wallpaperOf(settings, !!customImage);
 
   return (
-    <div className={`wallpaper wp-${wallpaper} relative flex h-full flex-col`}>
+    <div className={`wallpaper wp-${wallpaper} relative flex h-full flex-col`} style={wallpaper === "custom" ? customWallpaperStyle(customImage, settings.wallpaperDim ?? 0.25) : undefined}>
       <header className="safe-top safe-x control z-20 shrink-0">
         <div className="flex h-[58px] items-end justify-between gap-3 pb-1.5 pl-5 pr-4 landscape:h-11 landscape:items-center landscape:pb-0">
           <h1 className="truncate text-[34px] font-bold leading-none tracking-[-0.025em] landscape:text-[22px]">{PANEL_META[active].label}</h1>

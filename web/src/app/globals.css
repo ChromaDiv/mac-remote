@@ -422,6 +422,45 @@ textarea,
   radial-gradient(in oklab 55% 40% at 92% 70%, #9b2f3a, transparent 70%),
   radial-gradient(in oklab 55% 30% at 50% 48%, #6b4a14, transparent 70%); }
 
+.wp-mocha { --wp-base: #f1e8df; --wp-mesh:
+  radial-gradient(in oklab 75% 45% at 85% 35%, #e6cbb0, transparent 70%),
+  radial-gradient(in oklab 70% 45% at 10% 72%, #c9a487, transparent 70%),
+  radial-gradient(in oklab 85% 38% at 55% 106%, #a9775a, transparent 70%); }
+[data-theme="dark"] .wp-mocha { --wp-base: #0e0a08; --wp-mesh:
+  radial-gradient(in oklab 70% 45% at 85% 35%, #4a3326, transparent 70%),
+  radial-gradient(in oklab 70% 45% at 10% 72%, #3a2419, transparent 70%),
+  radial-gradient(in oklab 85% 40% at 55% 108%, #7a4b30, transparent 70%); }
+
+.wp-olive { --wp-base: #eeeedf; --wp-mesh:
+  radial-gradient(in oklab 70% 45% at 14% 40%, #d9dcae, transparent 70%),
+  radial-gradient(in oklab 65% 42% at 88% 68%, #f0d98c, transparent 70%),
+  radial-gradient(in oklab 85% 40% at 40% 106%, #9fae74, transparent 70%); }
+[data-theme="dark"] .wp-olive { --wp-base: #0a0b06; --wp-mesh:
+  radial-gradient(in oklab 70% 45% at 14% 40%, #3b4220, transparent 70%),
+  radial-gradient(in oklab 60% 40% at 88% 68%, #6b5a1c, transparent 70%),
+  radial-gradient(in oklab 85% 40% at 40% 108%, #4f5e2a, transparent 70%); }
+
+/* Dusk over water: deep teal sky, a warm amber glow on the horizon. */
+.wp-horizon { --wp-base: #eaf1f2; --wp-mesh:
+  radial-gradient(in oklab 120% 38% at 50% 108%, #ffc58f, transparent 70%),
+  radial-gradient(in oklab 60% 30% at 85% 82%, #ff9f8a, transparent 70%),
+  linear-gradient(in oklab to bottom, transparent 10%, #bfe0e3 55%, transparent 100%); }
+[data-theme="dark"] .wp-horizon { --wp-base: #050c10; --wp-mesh:
+  radial-gradient(in oklab 120% 36% at 50% 110%, #c26a2a, transparent 70%),
+  radial-gradient(in oklab 55% 28% at 85% 86%, #8f3330, transparent 70%),
+  linear-gradient(in oklab to bottom, transparent 10%, #0f3a44 58%, transparent 100%); }
+
+/* The user's own photo, veiled (dark or light with the theme) so the glass stays readable. */
+.wp-custom {
+  --wp-veil: 0 0 0;
+  --wp-base: var(--bg);
+  --wp-mesh: linear-gradient(rgb(var(--wp-veil) / var(--wp-dim, 0.25)), rgb(var(--wp-veil) / var(--wp-dim, 0.25))), var(--wp-image, none) center / cover no-repeat;
+}
+[data-theme="light"] .wp-custom { --wp-veil: 255 255 255; }
+.wp-custom::before { display: none; }
+/* Picker tile: show the photo as-is. */
+.wp-tile.wp-custom { --wp-dim: 0; --wp-top: linear-gradient(transparent, transparent); }
+
 /* Legacy pattern kept for anything still using it. */
 .pad-grid {
   background-color: var(--pad-top);

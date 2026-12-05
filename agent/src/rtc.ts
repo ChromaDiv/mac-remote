@@ -41,6 +41,8 @@ interface Pending {
   ptr?: DataChannel;
   timer: NodeJS.Timeout;
   attached: boolean;
+  /** Set once the session starts; pointer frames go to it. */
+  conn?: RtcConn;
 }
 
 export class RtcListener {
@@ -178,12 +180,20 @@ export class RtcListener {
     pc.onStateChange((state) => {
       if (state === "failed" || state === "closed") this.drop(p);
     });
+    // The only data channel handler for this connection's whole life. The two channels can arrive
+    // in either order, before or after the session starts, so the pointer channel is wired up the
+    // moment it arrives and its frames go to whichever session exists by then.
     pc.onDataChannel((dc) => {
       const label = dc.getLabel();
-      if (label === DC_CONTROL && !p.ctl) p.ctl = dc;
-      else if (label === DC_POINTER && !p.ptr) p.ptr = dc;
-      else { dc.close(); return; }
-      if (p.ctl && !p.attached) this.attach(p);
+      if (label === DC_CONTROL && !p.ctl) {
+        p.ctl = dc;
+        if (!p.attached) this.attach(p);
+      } else if (label === DC_POINTER && !p.ptr) {
+        p.ptr = dc;
+        dc.onMessage((m) => { if (typeof m !== "string") p.conn?.pointerFrame(Buffer.isBuffer(m) ? m : Buffer.from(m)); });
+      } else {
+        dc.close();
+      }
     });
     try {
       pc.setRemoteDescription(msg.sdp, "offer");
@@ -198,6 +208,7 @@ export class RtcListener {
     p.attached = true;
     clearTimeout(p.timer);
     const conn = new RtcConn(p, () => this.drop(p));
+    p.conn = conn;
     this.o.server.attach(conn);
   }
 
@@ -249,18 +260,11 @@ class RtcConn implements Conn {
         this.ended(state === "failed" ? "network lost" : "closed by the phone");
       }
     });
-    this.wirePointer();
   }
 
-  /** The pointer channel may open a moment after the control channel. */
-  private wirePointer(): void {
-    const hook = (dc: DataChannel) => dc.onMessage((m) => {
-      if (typeof m !== "string") this.msgFn?.(Buffer.isBuffer(m) ? m : Buffer.from(m), true);
-    });
-    if (this.p.ptr) { hook(this.p.ptr); return; }
-    this.p.pc.onDataChannel((dc) => {
-      if (dc.getLabel() === DC_POINTER && !this.p.ptr) { this.p.ptr = dc; hook(dc); } else dc.close();
-    });
+  /** A pointer frame from the unordered channel (wired up by the listener when it arrives). */
+  pointerFrame(buf: Buffer): void {
+    if (!this.closed) this.msgFn?.(buf, true);
   }
 
   isOpen(): boolean {

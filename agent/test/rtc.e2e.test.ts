@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { join } from "node:path";
 import { unstable_startWorker } from "wrangler";
 import { RTCPeerConnection } from "node-datachannel/polyfill";
-import { CLOSE, FRAME_MOVE, encodeFrame } from "@macremote/protocol";
+import { CLOSE, DC_CONTROL, DC_POINTER, FRAME_MOVE, deriveSignalKeys, encodeFrame, newSid, open, relayUrl, seal } from "@macremote/protocol";
 import { AgentServer } from "../src/server";
 import { MockHelper } from "../src/helper";
 import { RtcListener } from "../src/rtc";
@@ -82,6 +82,41 @@ describe("WebRTC via the relay", { timeout: 20_000 }, () => {
     const moves = helper.log.filter((c) => c.c === "move");
     expect(moves.reduce((a, m) => a + (m as unknown as { dx: number }).dx, 0)).toBe(15);
     t.stop();
+  });
+
+  it("wires up the pointer channel even when it opens after the session started", async () => {
+    // Covers the late-arrival path. (The original bug was a race when both channels arrived almost
+    // together: the pointer channel was stored but never hooked up, so clicks worked but the
+    // pointer didn't move. It reproduced in real Chrome about 2 runs in 3 and can't be forced here.)
+    const keys = await deriveSignalKeys(TOKEN);
+    const sid = newSid();
+    const sig = new WebSocket(relayUrl(relay, keys.room, "phone"));
+    const pc = new RTCPeerConnection({ iceServers: [] });
+    const signal = async (m: Parameters<typeof seal>[1]) => sig.send(JSON.stringify({ d: await seal(keys.key, m) }));
+    sig.onmessage = async (ev) => {
+      const env = JSON.parse(String(ev.data));
+      if (env.from !== "mac") return;
+      const m = await open(keys.key, env.d);
+      if (m?.k === "answer") await pc.setRemoteDescription({ type: "answer", sdp: m.sdp });
+      if (m?.k === "cand") await pc.addIceCandidate({ candidate: m.c, sdpMid: m.mid });
+    };
+    pc.onicecandidate = (e) => { if (e.candidate?.candidate) void signal({ k: "cand", sid, c: e.candidate.candidate, mid: e.candidate.sdpMid ?? "0" }); };
+    await new Promise<void>((r) => { sig.onopen = () => r(); });
+    const ctl = pc.createDataChannel(DC_CONTROL);
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await signal({ k: "offer", sid, sdp: pc.localDescription!.sdp, ts: Date.now() });
+    await new Promise<void>((r) => { ctl.onopen = () => r(); });
+    const welcome = new Promise<void>((r) => { ctl.onmessage = (ev) => { if (String(ev.data).includes('"welcome"')) r(); }; });
+    ctl.send(JSON.stringify({ t: "hello", token: TOKEN, v: 1 }));
+    await welcome;
+    // Only now open the pointer channel.
+    const ptr = pc.createDataChannel(DC_POINTER, { ordered: false, maxRetransmits: 0 });
+    await new Promise<void>((r) => { ptr.onopen = () => r(); });
+    for (let i = 0; i < 4; i++) ptr.send(encodeFrame({ type: FRAME_MOVE, seq: i, dx: 2, dy: 1 }));
+    await until(() => helper.log.filter((c) => c.c === "move").length === 4);
+    pc.close();
+    sig.close();
   });
 
   it("carries messages bigger than one data channel message both ways", async () => {

@@ -137,3 +137,39 @@ export function resolvePreset(np: Pick<NowPlaying, "app" | "windowTitle" | "trac
   if (np.track && np.track.state === "playing") return PRESETS[np.track.source === "Spotify" ? "spotify" : "music"];
   return GENERIC_PRESET;
 }
+
+// ---------------------------------------------------------------- routing when the player isn't frontmost
+
+/** The app last seen playing with a keyboard-driven preset (a browser on YouTube, VLC…). */
+export interface MediaTarget {
+  pid: number;
+  bundleId: string;
+  name: string;
+  presetId: string;
+}
+
+export type MediaActionKind = "playPause" | "next" | "prev" | "back" | "forward" | "fullscreen";
+
+export interface RoutedAction {
+  action: Action;
+  /** Bring this app to the front first (keys only reach the frontmost app). */
+  activate?: { pid: number; bundleId: string };
+}
+
+/**
+ * Keyboard shortcuts only reach the frontmost app, so when the player isn't in front:
+ * play/pause, next and previous use the system media keys instead (macOS routes those to whatever
+ * is playing, including a browser tab, without changing focus), and seeking or fullscreen bring the
+ * player to the front first.
+ */
+export function routeMediaAction(
+  preset: MediaPreset, kind: MediaActionKind, action: Action, frontmostPid: number | null, target: MediaTarget | null,
+): RoutedAction {
+  if (action.type !== "key" || !preset.needsFocus) return { action };
+  if (target && frontmostPid === target.pid) return { action };
+  if (!target && frontmostPid != null) return { action }; // nothing better known: the frontmost app
+  if (kind === "playPause") return { action: media("play") };
+  if (kind === "next") return { action: media("next") };
+  if (kind === "prev") return { action: media("prev") };
+  return target ? { action, activate: { pid: target.pid, bundleId: target.bundleId } } : { action };
+}

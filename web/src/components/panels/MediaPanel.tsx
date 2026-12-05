@@ -1,7 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import { PRESET_IDS, getPreset, resolvePreset, type Action } from "@macremote/protocol";
-import { getTransport, media, runAction } from "@/lib/remote";
+import {
+  GENERIC_PRESET, PRESET_IDS, getPreset, resolvePreset, routeMediaAction,
+  type Action, type MediaActionKind, type MediaTarget,
+} from "@macremote/protocol";
+import { getTransport, media, request, runAction } from "@/lib/remote";
 import { settingsStore } from "@/lib/settings";
 import { useStore } from "@/lib/store";
 import { usePoll, useRafThrottle } from "@/lib/hooks";
@@ -10,10 +13,24 @@ import { Key, PanelScroll, Pressable, Section, Slider, cx } from "../ui";
 
 const fmt = (s?: number) => (s == null || !Number.isFinite(s) ? "" : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`);
 
+/**
+ * The player last seen in front (a browser on YouTube, VLC…). Kept across tab switches so the
+ * controls keep working after you switch to another app on the Mac.
+ */
+let lastTarget: (MediaTarget & { at: number }) | null = null;
+const TARGET_TTL_MS = 60 * 60_000;
+
 export function MediaPanel() {
   const override = useStore(settingsStore, (s) => s.presetOverride);
   const { data: np, refresh } = usePoll("nowPlaying", undefined, 2000);
-  const preset = override ? getPreset(override) : resolvePreset(np);
+  const resolved = resolvePreset(np);
+  if (resolved.needsFocus && np?.app) {
+    lastTarget = { pid: np.app.pid, bundleId: np.app.bundleId, name: np.app.name, presetId: resolved.id, at: Date.now() };
+  }
+  const target = lastTarget && Date.now() - lastTarget.at < TARGET_TTL_MS ? lastTarget : null;
+  // Auto: if nothing playable is in front but a player was recently, keep its controls.
+  const autoPreset = resolved === GENERIC_PRESET && target && !(np?.track?.state === "playing") ? getPreset(target.presetId) : resolved;
+  const preset = override ? getPreset(override) : autoPreset;
   const [vol, setVol] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
 
@@ -22,7 +39,17 @@ export function MediaPanel() {
   }, [np?.volume, dragging]);
 
   const sendVolume = useRafThrottle<number>((v) => getTransport()?.sendJson({ t: "volume", v }));
-  const act = (a: Action | null) => { if (a) { runAction(a); setTimeout(refresh, 350); } };
+  const act = (a: Action | null, kind: MediaActionKind) => {
+    if (!a) return;
+    const routed = routeMediaAction(preset, kind, a, np?.app?.pid ?? null, target);
+    if (routed.activate) {
+      // Keys only reach the frontmost app: bring the player forward, then send.
+      void request("activate", routed.activate).catch(() => {}).finally(() => setTimeout(() => runAction(routed.action), 150));
+    } else {
+      runAction(routed.action);
+    }
+    setTimeout(refresh, 400);
+  };
 
   const track = np?.track;
   const playing = track ? track.state === "playing" : undefined;
@@ -59,22 +86,22 @@ export function MediaPanel() {
         ) : null}
       </div>
 
-      {preset.needsFocus && np?.app && (
-        <p className="-mt-2 mb-3 px-1 text-[13px] text-fg-2">Keys go to the frontmost app ({np.app.name}). Click the video once if it doesn’t respond.</p>
+      {preset.needsFocus && target && np?.app && np.app.pid !== target.pid && (
+        <p className="-mt-2 mb-3 px-1 text-[13px] text-fg-2">Controlling {target.name}. Seeking brings it to the front.</p>
       )}
 
       <div className="mb-7 flex items-center justify-between gap-1 px-0.5">
-        <RoundButton label="Previous" onPress={() => act(preset.prev)}><Icon name="prev" size={26} /></RoundButton>
-        <RoundButton label={`Back ${preset.seekSeconds}s`} onPress={() => act(preset.back)} repeat>
+        <RoundButton label="Previous" onPress={() => act(preset.prev, "prev")}><Icon name="prev" size={26} /></RoundButton>
+        <RoundButton label={`Back ${preset.seekSeconds}s`} onPress={() => act(preset.back, "back")} repeat>
           <Icon name="back10" size={28} />
         </RoundButton>
-        <RoundButton big label="Play / pause" onPress={() => act(preset.playPause)}>
+        <RoundButton big label="Play / pause" onPress={() => act(preset.playPause, "playPause")}>
           <Icon name={playing ? "pause" : "play"} size={34} />
         </RoundButton>
-        <RoundButton label={`Forward ${preset.seekSeconds}s`} onPress={() => act(preset.forward)} repeat>
+        <RoundButton label={`Forward ${preset.seekSeconds}s`} onPress={() => act(preset.forward, "forward")} repeat>
           <Icon name="fwd10" size={28} />
         </RoundButton>
-        <RoundButton label="Next" onPress={() => act(preset.next)}><Icon name="next" size={26} /></RoundButton>
+        <RoundButton label="Next" onPress={() => act(preset.next, "next")}><Icon name="next" size={26} /></RoundButton>
       </div>
 
       <Section title="Volume">
@@ -114,7 +141,7 @@ export function MediaPanel() {
         <div className="flex gap-2">
           <Key wide repeat onPress={() => media("brightdown")}><Icon name="sunDim" size={20} /> Dimmer</Key>
           <Key wide repeat onPress={() => media("brightup")}><Icon name="sun" size={20} /> Brighter</Key>
-          <Key wide onPress={() => act(preset.fullscreen ?? { type: "key", ch: "f", mods: ["cmd", "ctrl"] })}><Icon name="fullscreen" size={20} /> Full</Key>
+          <Key wide onPress={() => act(preset.fullscreen ?? { type: "key", ch: "f", mods: ["cmd", "ctrl"] }, "fullscreen")}><Icon name="fullscreen" size={20} /> Full</Key>
         </div>
       </Section>
 

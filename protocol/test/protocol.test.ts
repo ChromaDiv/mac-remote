@@ -123,3 +123,30 @@ describe("smart presets", () => {
     expect(resolvePreset(null).id).toBe("generic");
   });
 });
+
+import { getPreset as gp, routeMediaAction } from "../src/presets";
+
+describe("media routing when the player isn't frontmost", () => {
+  const yt = gp("youtube");
+  const target = { pid: 42, bundleId: "com.google.Chrome", name: "Chrome", presetId: "youtube" };
+
+  it("sends keys straight through when the player is in front", () => {
+    expect(routeMediaAction(yt, "playPause", yt.playPause, 42, target)).toEqual({ action: yt.playPause });
+    expect(routeMediaAction(yt, "back", yt.back, 42, target)).toEqual({ action: yt.back });
+  });
+
+  it("uses system media keys for play/pause/next/prev when another app is in front", () => {
+    expect(routeMediaAction(yt, "playPause", yt.playPause, 7, target).action).toEqual({ type: "media", k: "play" });
+    expect(routeMediaAction(yt, "next", yt.next, 7, target).action).toEqual({ type: "media", k: "next" });
+    expect(routeMediaAction(yt, "prev", yt.prev, 7, target).action).toEqual({ type: "media", k: "prev" });
+  });
+
+  it("brings the player to the front before seeking", () => {
+    expect(routeMediaAction(yt, "forward", yt.forward, 7, target)).toEqual({ action: yt.forward, activate: { pid: 42, bundleId: "com.google.Chrome" } });
+  });
+
+  it("leaves media-key presets alone", () => {
+    const g = gp("generic") ?? null;
+    if (g) expect(routeMediaAction(g, "playPause", g.playPause, 7, target)).toEqual({ action: g.playPause });
+  });
+});

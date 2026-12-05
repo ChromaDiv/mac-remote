@@ -46,7 +46,9 @@ function useTheme() {
       const dark = theme === "dark" || (theme === "auto" && mq.matches);
       document.documentElement.dataset.theme = dark ? "dark" : "light";
       document.documentElement.style.setProperty("--accent", ACCENTS[accent]);
-      document.querySelector('meta[name="theme-color"]:not([media])')?.setAttribute("content", dark ? "#000000" : "#f2f2f7");
+      // Match the status bar to the app (iOS applies the style at the next launch).
+      document.querySelector('meta[name="theme-color"]:not([media])')?.setAttribute("content", dark ? "#060709" : "#eef0f5");
+      document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.setAttribute("content", dark ? "black" : "default");
     };
     apply();
     mq.addEventListener("change", apply);

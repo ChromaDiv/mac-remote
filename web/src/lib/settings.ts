@@ -27,6 +27,7 @@ export interface Snippet {
 
 export type Theme = "auto" | "light" | "dark";
 export type Accent = "blue" | "indigo" | "purple" | "pink" | "orange" | "green" | "teal";
+export type PadRotation = 0 | 90 | 180 | 270;
 export type Wallpaper = "graphite" | "dune" | "ember" | "forest" | "lagoon" | "glacier" | "silk" | "sunrise" | "mocha" | "olive" | "horizon" | "custom";
 
 /** Background themes, made to sit behind the glass. Each has a dark and a light version. */
@@ -68,6 +69,8 @@ export interface Settings {
   wallpaperDim: number;
   /** Three fingers: MacBook swipes (Spaces, Mission Control) or drag. */
   threeFinger: "swipe" | "drag";
+  /** Full-screen trackpad rotation, in degrees clockwise (for holding the phone sideways). */
+  padRotation: PadRotation;
   panelOrder: PanelId[];
   hiddenPanels: PanelId[];
   showMouseButtons: boolean;
@@ -95,6 +98,7 @@ export const DEFAULT_SETTINGS: Settings = {
   wallpaper: "graphite",
   wallpaperDim: 0.25,
   threeFinger: "swipe",
+  padRotation: 0,
   panelOrder: ALL_PANELS,
   hiddenPanels: [],
   showMouseButtons: true,

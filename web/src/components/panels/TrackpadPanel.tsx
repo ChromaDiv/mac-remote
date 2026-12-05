@@ -1,12 +1,14 @@
 "use client";
 import { deviceName, platform } from "@/lib/device";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { DesktopOs, Mod, MouseButton, NamedKey } from "@macremote/protocol";
 import { desktopOs, useDesktopOs } from "@/lib/os";
 import { GestureEngine, type SwipeDirection } from "@/lib/gestures";
 import { buttonDown, buttonUp, click, getTransport, sendKey, sender } from "@/lib/remote";
 import { onSuspend } from "@/lib/lifecycle";
-import { settingsStore } from "@/lib/settings";
+import { settingsStore, wallpaperOf, type PadRotation } from "@/lib/settings";
+import { customWallpaperStore, customWallpaperStyle } from "@/lib/wallpaper";
 import { useStore } from "@/lib/store";
 import { feedback, unlockAudio } from "@/lib/feedback";
 import { useWakeLock } from "@/lib/wakelock";
@@ -20,6 +22,7 @@ type Ripple = { id: number; x: number; y: number };
 export function TrackpadPanel() {
   const settings = useStore(settingsStore);
   const [air, setAir] = useState(false);
+  const [full, setFull] = useState(false);
   const wake = useWakeLock(settings.keepAwake);
   const left = settings.leftHanded;
 
@@ -35,12 +38,21 @@ export function TrackpadPanel() {
           <div className="min-w-0 flex-1"><ModifierBar compact /></div>
           <button
             type="button"
+            aria-label="Full-screen trackpad"
+            onClick={() => { setAir(false); setFull(true); }}
+            className="pressable control flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-surface"
+          >
+            <Icon name="fullscreen" size={20} />
+          </button>
+          <button
+            type="button"
             onClick={() => setAir((a) => !a)}
             className={cx("pressable control flex h-11 shrink-0 items-center gap-1.5 rounded-[14px] px-3.5 text-[13px] font-semibold", air ? "bg-accent text-white" : "bg-surface")}
           >
             <Icon name="air" size={20} /> Air
           </button>
         </div>
+        {full && <FullscreenPad onClose={() => setFull(false)} />}
         {settings.keepAwake && wake === "error" && <p className="px-1 text-[12px] text-fg-2">{platform() === "ios" ? "Couldn’t keep the screen awake. iOS blocks it in Low Power Mode." : "Couldn’t keep the screen awake. Battery Saver may be blocking it."}</p>}
       </div>
     </div>
@@ -123,8 +135,102 @@ const WIN_SWIPES: Record<SwipeDirection, Swipe> = {
   down: { ch: "d", mods: ["win"], label: "Show desktop" },
 };
 
-function Surface() {
+/** Screen-space vector → the rotated pad's own axes (inverse of the pad's clockwise rotation). */
+function unrotate(x: number, y: number, r: PadRotation): [number, number] {
+  switch (r) {
+    case 90: return [y, -x];
+    case 180: return [-x, -y];
+    case 270: return [-y, x];
+    default: return [x, y];
+  }
+}
+
+const ROTATIONS: PadRotation[] = [0, 90, 180, 270];
+
+/**
+ * The trackpad on the whole screen, over the tabs. It can be turned in 90° steps for holding the
+ * phone sideways (the app itself may be locked to portrait): the pad, its buttons and the meaning
+ * of every finger movement turn together.
+ */
+function FullscreenPad({ onClose: close }: { onClose: () => void }) {
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  const settings = useStore(settingsStore);
+  const rotation = settings.padRotation ?? 0;
+  const customImage = useStore(customWallpaperStore, (c) => c.image);
+  const wallpaper = wallpaperOf(settings, !!customImage);
+  const [vp, setVp] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
+
+  useEffect(() => {
+    const update = () => setVp({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener("resize", update);
+    window.visualViewport?.addEventListener("resize", update);
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeRef.current(); };
+    window.addEventListener("keydown", onKey);
+    // Android: also hide the system bars. (iPhone browsers can't; the Home Screen app is already full screen.)
+    const root = document.documentElement;
+    let entered = false;
+    if (root.requestFullscreen && !document.fullscreenElement && platform() === "android") {
+      root.requestFullscreen({ navigationUI: "hide" }).then(() => { entered = true; }).catch(() => {});
+    }
+    return () => {
+      window.removeEventListener("resize", update);
+      window.visualViewport?.removeEventListener("resize", update);
+      window.removeEventListener("keydown", onKey);
+      if (entered && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    };
+  }, []);
+
+  // Leaving browser full screen (Android back gesture) also closes the full-screen pad.
+  useEffect(() => {
+    const onChange = () => { if (!document.fullscreenElement && platform() === "android") closeRef.current(); };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  const sideways = rotation % 180 !== 0;
+  const rotate = () => {
+    const next = ROTATIONS[(ROTATIONS.indexOf(rotation) + 1) % 4];
+    settingsStore.set({ padRotation: next });
+    feedback("tick");
+    toast(next === 0 ? "Upright" : `Rotated ${next}°`);
+  };
+
+  return createPortal(
+    <div
+      className={`wallpaper wp-${wallpaper} fixed inset-0 z-[100] overflow-hidden`}
+      style={wallpaper === "custom" ? customWallpaperStyle(customImage, settings.wallpaperDim ?? 0.25) : undefined}
+      role="dialog"
+      aria-label="Full-screen trackpad"
+    >
+      <div
+        className="absolute left-1/2 top-1/2 flex"
+        style={{
+          width: sideways ? vp.h : vp.w,
+          height: sideways ? vp.w : vp.h,
+          transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
+          padding: "max(12px, env(safe-area-inset-top), env(safe-area-inset-bottom), env(safe-area-inset-left), env(safe-area-inset-right))",
+        }}
+      >
+        <Surface rotation={rotation} fullscreen />
+        <div className="absolute right-[calc(max(12px,env(safe-area-inset-right),env(safe-area-inset-top))+12px)] top-[calc(max(12px,env(safe-area-inset-top),env(safe-area-inset-right))+12px)] z-10 flex gap-2">
+          <button type="button" aria-label="Rotate trackpad" onClick={rotate} className="pressable control flex h-11 items-center gap-1.5 rounded-full bg-surface/80 px-3.5 text-[13px] font-semibold shadow-[var(--shadow-sm,0_1px_3px_rgb(0_0_0/0.2))] backdrop-blur-md">
+            <Icon name="reload" size={18} /> Rotate
+          </button>
+          <button type="button" aria-label="Exit full screen" onClick={() => closeRef.current()} className="pressable control flex h-11 w-11 items-center justify-center rounded-full bg-surface/80 shadow-[var(--shadow-sm,0_1px_3px_rgb(0_0_0/0.2))] backdrop-blur-md">
+            <Icon name="x" size={20} />
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function Surface({ rotation = 0, fullscreen = false }: { rotation?: PadRotation; fullscreen?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const rot = useRef(rotation);
+  rot.current = rotation;
   const os = useDesktopOs();
   const { ripples, add } = useRipples();
   const glow = useTouchGlow();
@@ -166,16 +272,24 @@ function Surface() {
   useEffect(() => onSuspend(() => engine.reset()), [engine]);
   useEffect(() => () => engine.reset(), [engine]);
 
-  const local = (e: React.PointerEvent) => {
-    const r = ref.current!.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  // Full screen uses a solid pad: the glass refraction filter doesn't survive a CSS rotation.
+  const Pad = fullscreen ? SolidPad : GlassSurface;
+
+  /** Pointer position inside the pad, in the pad's own (possibly rotated) coordinates. */
+  const local = (e: { clientX: number; clientY: number }) => {
+    const el = ref.current!;
+    const r = el.getBoundingClientRect();
+    const [x, y] = unrotate(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2), rot.current);
+    return { x: x + el.offsetWidth / 2, y: y + el.offsetHeight / 2 };
   };
+  /** Coordinates for the gesture engine: rotated so "right" is the pad's right. */
+  const pt = (e: { clientX: number; clientY: number }) => unrotate(e.clientX, e.clientY, rot.current);
 
   return (
-    <GlassSurface
+    <Pad
       ref={ref}
       preset="standard"
-      className="control no-touch relative min-h-0 flex-1 rounded-[32px]"
+      className={cx("control no-touch relative min-h-0 flex-1", fullscreen ? "rounded-[36px]" : "rounded-[32px]")}
       onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => {
         e.preventDefault();
@@ -187,13 +301,14 @@ function Surface() {
         }
         lastPos.current = local(e);
         glow.down(e.pointerId, lastPos.current.x, lastPos.current.y);
-        engine.down(e.pointerId, e.clientX, e.clientY, e.timeStamp);
+        const [x, y] = pt(e);
+        engine.down(e.pointerId, x, y, e.timeStamp);
       }}
       onPointerMove={(e) => {
         // Coalesced events give the full-resolution path when the browser batches moves.
         const events = (e.nativeEvent as PointerEvent).getCoalescedEvents?.() ?? [];
-        if (events.length > 1) for (const ce of events) engine.move(e.pointerId, ce.clientX, ce.clientY, ce.timeStamp);
-        else engine.move(e.pointerId, e.clientX, e.clientY, e.timeStamp);
+        if (events.length > 1) for (const ce of events) { const [x, y] = pt(ce); engine.move(e.pointerId, x, y, ce.timeStamp); }
+        else { const [x, y] = pt(e); engine.move(e.pointerId, x, y, e.timeStamp); }
         const p = local(e);
         glow.move(e.pointerId, p.x, p.y);
       }}
@@ -218,9 +333,15 @@ function Surface() {
           </div>
         </div>
       )}
-    </GlassSurface>
+    </Pad>
   );
 }
+
+const SolidPad = forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement> & { preset?: string }>(
+  function SolidPad({ preset: _preset, className, ...rest }, ref) {
+    return <div ref={ref} className={cx("pad-surface", className)} {...rest} />;
+  },
+);
 
 /** Vertical scroll strip: drag to scroll with momentum. */
 function ScrollStrip() {

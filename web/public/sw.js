@@ -1,7 +1,7 @@
 // Offline-first service worker. The app shell (HTML + every JS/CSS chunk it needs) is cached,
 // so the Home Screen app opens instantly even while Tailscale on the phone is still connecting.
 // It never touches the WebSocket to the Mac.
-const CACHE = "macremote-v9";
+const CACHE = "macremote-v10";
 const SHELL = "/";
 
 // Cache the page and everything it references, so a cold start needs no network at all.

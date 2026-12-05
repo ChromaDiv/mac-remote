@@ -65,6 +65,7 @@ export class MockSocket implements SocketLike {
       if (f && f.type === FRAME_MOVE) {
         this.cursor.x = Math.min(W - 1, Math.max(0, this.cursor.x + f.dx));
         this.cursor.y = Math.min(H - 1, Math.max(0, this.cursor.y + f.dy));
+        (globalThis as { __mockCursor?: { x: number; y: number } }).__mockCursor = { ...this.cursor }; // for automated UI checks
       }
       return;
     }

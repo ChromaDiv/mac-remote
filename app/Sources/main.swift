@@ -7,6 +7,12 @@ import AppKit
 // through the two macOS permissions, and can start itself at login. Everything the agent needs is
 // inside the app bundle, so users install nothing else.
 
+// Started by the agent as its input helper: same executable, so macOS applies the permissions the
+// user gave "Mac Remote" to these events too.
+if CommandLine.arguments.contains("--helper") {
+    helperMain()
+}
+
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate

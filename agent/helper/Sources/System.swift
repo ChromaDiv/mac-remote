@@ -205,7 +205,8 @@ enum Screen {
 
 enum Permissions {
     static func status() -> [String: Any] {
-        ["accessibility": AXIsProcessTrusted(), "screenRecording": CGPreflightScreenCaptureAccess()]
+        // postEvents is what actually lets synthesized mouse/keyboard events through.
+        ["accessibility": AXIsProcessTrusted(), "postEvents": CGPreflightPostEventAccess(), "screenRecording": CGPreflightScreenCaptureAccess()]
     }
 
     static func request() {

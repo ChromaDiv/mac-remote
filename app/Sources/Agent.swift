@@ -37,7 +37,8 @@ final class Agent {
         stopping = false
         let node = resources.appendingPathComponent("node")
         let script = resources.appendingPathComponent("agent/agent.js")
-        let helper = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/macremote-helper")
+        // The helper is this app's own executable, started with --helper.
+        let helper = Bundle.main.executableURL!
         guard FileManager.default.isExecutableFile(atPath: node.path) else {
             state.lastError = "The app is incomplete (node missing). Reinstall Mac Remote."
             return
@@ -48,6 +49,7 @@ final class Agent {
         p.arguments = [script.path, "--events", "--no-qr"]
         var env = ProcessInfo.processInfo.environment
         env["MACREMOTE_HELPER"] = helper.path
+        env["MACREMOTE_HELPER_ARGS"] = "--helper"
         env["MACREMOTE_WEB"] = resources.appendingPathComponent("web").path
         env["NODE_ENV"] = "production"
         p.environment = env

@@ -22,14 +22,15 @@ TARGET="$ARCH-apple-macos14.0"
 rm -rf "$OUT"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/agent"
 
-echo "==> Swift: menu bar app + input helper ($ARCH)"
+echo "==> Swift: menu bar app with the input helper built in ($ARCH)"
+# One executable: the app, and with --helper the input helper. Input events then come from the
+# exact app the user allowed in System Settings. (The helper's own main.swift is left out.)
+HELPER_SOURCES="$(find "$ROOT/agent/helper/Sources" -name '*.swift' ! -name main.swift)"
+# shellcheck disable=SC2086
 swiftc -O -swift-version 5 -target "$TARGET" \
   -framework AppKit -framework ServiceManagement -framework CoreImage -framework ApplicationServices \
-  -o "$APP/Contents/MacOS/MacRemote" "$ROOT"/app/Sources/*.swift
-swiftc -O -swift-version 5 -target "$TARGET" \
-  -framework AppKit -framework ApplicationServices -framework Carbon \
-  -framework CoreAudio -framework AudioToolbox -framework ScreenCaptureKit -framework ImageIO \
-  -o "$APP/Contents/MacOS/macremote-helper" "$ROOT"/agent/helper/Sources/*.swift
+  -framework Carbon -framework CoreAudio -framework AudioToolbox -framework ScreenCaptureKit -framework ImageIO \
+  -o "$APP/Contents/MacOS/MacRemote" "$ROOT"/app/Sources/*.swift $HELPER_SOURCES
 
 echo "==> Agent bundle"
 (cd "$ROOT/agent" && npm run build:js >/dev/null)
@@ -73,7 +74,6 @@ echo "==> Sign (ad hoc)"
 # executables, then the bundle, each with a stable identifier.
 find "$APP/Contents/Resources" -name "*.node" -exec codesign --force --sign - {} \;
 codesign --force --sign - --identifier dev.macremote.node "$APP/Contents/Resources/node"
-codesign --force --sign - --identifier dev.macremote.helper "$APP/Contents/MacOS/macremote-helper"
 codesign --force --sign - --identifier dev.macremote.app "$APP"
 codesign --verify --deep --strict "$APP"
 

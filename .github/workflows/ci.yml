@@ -25,15 +25,19 @@ jobs:
       - run: npm ci
       - run: npm run build -w web
       - run: app/build.sh arm64 0.0.0-ci
-      - name: Smoke test the bundled agent
+      - name: Smoke test the bundled agent and the built-in helper
         run: |
           APP="app/build/arm64/Mac Remote.app"
           export MACREMOTE_CONFIG="$RUNNER_TEMP/config.json"
-          export MACREMOTE_HELPER="$APP/Contents/MacOS/macremote-helper"
+          export MACREMOTE_HELPER="$APP/Contents/MacOS/MacRemote"
+          export MACREMOTE_HELPER_ARGS="--helper"
           export MACREMOTE_WEB="$APP/Contents/Resources/web"
-          # Starts, connects to the public relay, prints its ready event, exits when stdin closes.
-          (sleep 8) | "$APP/Contents/Resources/node" "$APP/Contents/Resources/agent/agent.js" --events --mock > events.txt
-          cat events.txt
+          # The real helper (no --mock): starts, connects to the public relay, prints its events,
+          # and exits when stdin closes.
+          (sleep 8) | "$APP/Contents/Resources/node" "$APP/Contents/Resources/agent/agent.js" --events 2> agent.log > events.txt
+          cat events.txt; cat agent.log
           grep -q '"ev":"ready"' events.txt
+          grep -q '"ev":"helper"' events.txt
           grep -q '"status":"online"' events.txt
-          "$APP/Contents/MacOS/macremote-helper" --check
+          grep -q "Helper ready" agent.log
+          "$APP/Contents/MacOS/MacRemote" --helper --check

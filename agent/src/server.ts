@@ -155,7 +155,8 @@ export class AgentServer {
       version: AGENT_VERSION,
       host: this.opts.publicHost,
       helper: this.opts.helper.alive,
-      accessibility: this.opts.helper.permissions.accessibility,
+      // Accessibility alone isn't enough if macOS still refuses synthesized events.
+      accessibility: this.opts.helper.permissions.accessibility && (this.opts.helper.permissions as { postEvents?: boolean }).postEvents !== false,
       screenRecording: this.opts.helper.permissions.screenRecording,
     };
   }
@@ -312,6 +313,10 @@ class Session {
     if (isBinary) {
       if (!this.authed || !this.server.isActive(this)) return;
       if (!this.frames.take()) return; // over the limit: drop pointer frames silently
+      if (!this.sawInput) {
+        this.sawInput = true;
+        log.info(`First input from ${this.who}: pointer (helper ${helper.alive ? "running" : "NOT running"})`);
+      }
       const buf = typeof data === "string" ? Buffer.from(data) : data;
       const f = decodeFrame(buf);
       if (!f) return;
@@ -357,8 +362,14 @@ class Session {
     this.send({ t: "welcome", v: PROTOCOL_VERSION, host: opts.publicHost, version: AGENT_VERSION });
   }
 
+  private sawInput = false;
+
   private dispatch(msg: ClientMsg): void {
     const helper = this.server.opts.helper;
+    if (!this.sawInput && msg.t !== "ping" && msg.t !== "req") {
+      this.sawInput = true;
+      log.info(`First input from ${this.who}: ${msg.t} (helper ${helper.alive ? "running" : "NOT running"})`);
+    }
     switch (msg.t) {
       case "ping": this.send({ t: "pong", id: msg.id, ts: msg.ts }); return;
       case "btn": helper.send({ c: "button", b: msg.b, a: msg.a }); return;

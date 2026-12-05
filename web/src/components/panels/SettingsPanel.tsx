@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ACCENTS, DEFAULT_SETTINGS, orderedPanels, settingsStore, type Accent, type PanelId, type Wallpaper } from "@/lib/settings";
 import { useStore } from "@/lib/store";
 import { connStore, request } from "@/lib/remote";
@@ -98,6 +98,7 @@ export function SettingsPanel() {
           <Row label="Agent permissions" hint={status ? `Accessibility ${status.accessibility ? "✓" : "✗"} · Screen Recording ${status.screenRecording ? "✓" : "✗"} · v${status.version}` : "Tap Check"}>
             <button type="button" className="control rounded-full bg-surface-2 px-3 py-1.5 text-[13px] font-semibold" onClick={() => request("status").then(setStatus).catch((e) => toast((e as Error).message))}>Check</button>
           </Row>
+          <Row label="Display info" hint={useDisplayInfo()}><span /></Row>
           <Row label="Demo mode" hint="Use a simulated Mac">
             <Toggle value={pairing?.host === "mock"} onChange={(v) => savePairing(v ? { host: "mock", token: "mock-token-mock-token-mock" } : null)} />
           </Row>
@@ -113,3 +114,29 @@ export function SettingsPanel() {
     </PanelScroll>
   );
 }
+
+/**
+ * What iOS reports about the screen: Home Screen mode, safe areas and the app's height vs the
+ * screen's. Shown so layout issues on a real iPhone can be diagnosed from one screenshot.
+ */
+function useDisplayInfo(): string {
+  const [info, setInfo] = useState("…");
+  useEffect(() => {
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0";
+    document.body.appendChild(probe);
+    const read = () => {
+      const cs = getComputedStyle(probe);
+      const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone;
+      setInfo(
+        `${standalone ? "Home Screen app" : "Browser"} · safe area top ${parseFloat(cs.paddingTop)} / bottom ${parseFloat(cs.paddingBottom)} · ` +
+        `app ${innerWidth}×${innerHeight} · screen ${screen.width}×${screen.height}`,
+      );
+    };
+    read();
+    addEventListener("resize", read);
+    return () => { removeEventListener("resize", read); probe.remove(); };
+  }, []);
+  return info;
+}
+

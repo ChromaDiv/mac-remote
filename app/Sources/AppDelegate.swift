@@ -15,7 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         activity = ProcessInfo.processInfo.beginActivity(
             options: [.userInitiated, .latencyCritical],
-            reason: "Mac Remote relays input from your iPhone in real time")
+            reason: "Mac Remote relays input from your phone in real time")
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.image = MenuBar.icon(connected: false)
         statusItem.button?.toolTip = "Mac Remote"
@@ -62,7 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(item("Allow Accessibility…", #selector(showSetup), symbol: "exclamationmark.triangle.fill"))
         }
         menu.addItem(.separator())
-        menu.addItem(item("Connect iPhone…", #selector(showSetup), symbol: "qrcode"))
+        menu.addItem(item("Connect Phone…", #selector(showSetup), symbol: "qrcode"))
         let login = item("Open at Login", #selector(toggleLogin), symbol: "power")
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
@@ -98,7 +98,7 @@ enum MenuBar {
         if !s.running { return "Starting…" }
         if let phone = s.phone { return "Connected: \(phone)" }
         switch s.relay {
-        case .online: return "Ready: open Mac Remote on your iPhone"
+        case .online: return "Ready: open Mac Remote on your phone"
         case .connecting: return "Connecting…"
         case .offline: return "No internet: use local mode on the same Wi-Fi"
         case .off: return "Ready (local mode only)"

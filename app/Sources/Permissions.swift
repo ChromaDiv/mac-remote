@@ -16,7 +16,7 @@ enum Permission: CaseIterable {
 
     var detail: String {
         switch self {
-        case .accessibility: return "Required. Lets your iPhone move the pointer, click and type."
+        case .accessibility: return "Required. Lets your phone move the pointer, click and type."
         case .screenRecording: return "Optional. Only for Screen Peek (a live preview of your screen)."
         }
     }

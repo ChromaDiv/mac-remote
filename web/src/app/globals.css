@@ -124,22 +124,6 @@ body {
   touch-action: manipulation; /* no double-tap zoom, no 300ms delay */
 }
 
-/*
- * What the glass sits on. Apple's glass only reads as glass over color (a wallpaper), so the app has
- * soft light in its accent color. The top stays the plain background, so it meets the solid status
- * bar without a seam.
- */
-.glass-backdrop {
-  /* Blended in OKLab, which avoids the banding rings sRGB gradients show through frosted glass. */
-  background:
-    radial-gradient(in oklab 80% 42% at 6% 44%, color-mix(in oklab, var(--accent) var(--blob-a), transparent), transparent 75%),
-    radial-gradient(in oklab 70% 38% at 102% 60%, color-mix(in oklab, #bf5af2 var(--blob-b), transparent), transparent 75%),
-    radial-gradient(in oklab 85% 40% at 28% 102%, color-mix(in oklab, #40c8e0 var(--blob-c), transparent), transparent 75%),
-    radial-gradient(in oklab 70% 34% at 94% 98%, color-mix(in oklab, var(--accent) var(--blob-b), transparent), transparent 75%),
-    var(--bg);
-}
-:root { --blob-a: 24%; --blob-b: 16%; --blob-c: 14%; }
-[data-theme="dark"] { --blob-a: 30%; --blob-b: 22%; --blob-c: 16%; }
 
 /* The app background: clean and solid, edge to edge (the status bar sits on it in the Home Screen app). */
 .app-bg {
@@ -339,6 +323,105 @@ textarea,
   mask-image: radial-gradient(90% 80% at 50% 45%, black, transparent 95%);
 }
 
+/* ---------------------------------------------------------------- wallpapers
+ * Backgrounds made for the glass: soft mesh gradients (several large color fields blended in
+ * OKLab, which avoids banding) with a fine film grain on top. Static on purpose: a moving
+ * background under blurred glass costs battery. The top fades into the plain background so it
+ * meets the status bar without a seam. Each has a dark and a light version.
+ */
+.wallpaper {
+  background: var(--wp-top), var(--wp-mesh), var(--wp-base);
+}
+.wallpaper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--grain);
+  background-size: 160px 160px;
+  opacity: var(--grain-alpha);
+  mix-blend-mode: overlay;
+}
+:root {
+  --wp-top: linear-gradient(to bottom, var(--bg) 0, transparent 16%);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain-alpha: 0.35;
+}
+[data-theme="dark"] { --grain-alpha: 0.22; }
+
+/* Mesh: four large ellipses of color over a base. */
+.wp-graphite { --wp-base: #e6e7eb; --wp-mesh:
+  radial-gradient(in oklab 75% 50% at 22% 30%, #ffffff, transparent 70%),
+  radial-gradient(in oklab 70% 45% at 85% 70%, #c9ccd4, transparent 70%),
+  radial-gradient(in oklab 80% 40% at 30% 100%, #d4d6dc, transparent 70%); }
+[data-theme="dark"] .wp-graphite { --wp-base: #0a0b0e; --wp-mesh:
+  radial-gradient(in oklab 70% 45% at 80% 35%, #26282e, transparent 70%),
+  radial-gradient(in oklab 80% 45% at 12% 80%, #1c1d22, transparent 70%),
+  radial-gradient(in oklab 60% 30% at 60% 105%, #2d2f36, transparent 70%); }
+
+.wp-dune { --wp-base: #f3e4d0; --wp-mesh:
+  radial-gradient(in oklab 75% 45% at 90% 65%, #f0ad72, transparent 70%),
+  radial-gradient(in oklab 70% 45% at 10% 45%, #ffdcae, transparent 70%),
+  radial-gradient(in oklab 85% 40% at 45% 105%, #dc8c5c, transparent 70%); }
+[data-theme="dark"] .wp-dune { --wp-base: #120c08; --wp-mesh:
+  radial-gradient(in oklab 75% 45% at 90% 65%, #9c5a2b, transparent 70%),
+  radial-gradient(in oklab 65% 40% at 8% 45%, #6e4a2a, transparent 70%),
+  radial-gradient(in oklab 85% 40% at 45% 108%, #b8723e, transparent 70%); }
+
+.wp-ember { --wp-base: #f6ebe5; --wp-mesh:
+  radial-gradient(in oklab 90% 45% at 50% 108%, #ff8a5c, transparent 70%),
+  radial-gradient(in oklab 60% 40% at 92% 70%, #ffc078, transparent 70%),
+  radial-gradient(in oklab 60% 40% at 8% 55%, #ffb4a2, transparent 70%); }
+[data-theme="dark"] .wp-ember { --wp-base: #0b0807; --wp-mesh:
+  radial-gradient(in oklab 90% 45% at 50% 110%, #c2410c, transparent 70%),
+  radial-gradient(in oklab 55% 38% at 92% 72%, #b45309, transparent 70%),
+  radial-gradient(in oklab 60% 40% at 6% 58%, #5c1a10, transparent 70%); }
+
+.wp-forest { --wp-base: #e2efe7; --wp-mesh:
+  radial-gradient(in oklab 70% 45% at 12% 70%, #84d3a6, transparent 70%),
+  radial-gradient(in oklab 60% 40% at 88% 40%, #bfe8cd, transparent 70%),
+  radial-gradient(in oklab 80% 40% at 80% 105%, #4aa982, transparent 70%); }
+[data-theme="dark"] .wp-forest { --wp-base: #050d0a; --wp-mesh:
+  radial-gradient(in oklab 70% 45% at 12% 70%, #17694a, transparent 70%),
+  radial-gradient(in oklab 55% 38% at 88% 40%, #2c5e3a, transparent 70%),
+  radial-gradient(in oklab 80% 40% at 80% 108%, #0e5a48, transparent 70%); }
+
+.wp-lagoon { --wp-base: #dff3f2; --wp-mesh:
+  radial-gradient(in oklab 70% 45% at 88% 60%, #5fd2c6, transparent 70%),
+  radial-gradient(in oklab 60% 40% at 12% 45%, #a6ebe3, transparent 70%),
+  radial-gradient(in oklab 85% 40% at 40% 106%, #36a9b9, transparent 70%); }
+[data-theme="dark"] .wp-lagoon { --wp-base: #031013; --wp-mesh:
+  radial-gradient(in oklab 70% 45% at 88% 60%, #0f8a80, transparent 70%),
+  radial-gradient(in oklab 60% 40% at 10% 45%, #134e4a, transparent 70%),
+  radial-gradient(in oklab 85% 40% at 40% 108%, #0e6c7f, transparent 70%); }
+
+.wp-glacier { --wp-base: #eef6f6; --wp-mesh:
+  radial-gradient(in oklab 65% 42% at 82% 40%, #cdf3e6, transparent 70%),
+  radial-gradient(in oklab 70% 45% at 12% 75%, #c4eefa, transparent 70%),
+  radial-gradient(in oklab 70% 35% at 55% 105%, #e4f6ff, transparent 70%); }
+[data-theme="dark"] .wp-glacier { --wp-base: #091215; --wp-mesh:
+  radial-gradient(in oklab 60% 40% at 82% 40%, #1f4a44, transparent 70%),
+  radial-gradient(in oklab 70% 45% at 12% 75%, #1b4252, transparent 70%),
+  radial-gradient(in oklab 70% 35% at 55% 108%, #2c5260, transparent 70%); }
+
+.wp-silk { --wp-base: #fbefe9; --wp-mesh:
+  radial-gradient(in oklab 65% 42% at 86% 55%, #f9c4ca, transparent 70%),
+  radial-gradient(in oklab 65% 42% at 12% 72%, #fbdbbf, transparent 70%),
+  radial-gradient(in oklab 85% 40% at 50% 106%, #f2aaa4, transparent 70%); }
+[data-theme="dark"] .wp-silk { --wp-base: #110b0c; --wp-mesh:
+  radial-gradient(in oklab 60% 40% at 86% 55%, #6b3a42, transparent 70%),
+  radial-gradient(in oklab 60% 40% at 12% 72%, #6a4a36, transparent 70%),
+  radial-gradient(in oklab 85% 40% at 50% 108%, #8e4c55, transparent 70%); }
+
+.wp-sunrise { --wp-base: #fdf0e3; --wp-mesh:
+  radial-gradient(in oklab 70% 45% at 12% 96%, #ffc28a, transparent 70%),
+  radial-gradient(in oklab 60% 42% at 92% 70%, #ff9e9e, transparent 70%),
+  radial-gradient(in oklab 60% 32% at 50% 45%, #ffe3a0, transparent 70%); }
+[data-theme="dark"] .wp-sunrise { --wp-base: #100906; --wp-mesh:
+  radial-gradient(in oklab 75% 45% at 12% 100%, #b5541c, transparent 70%),
+  radial-gradient(in oklab 55% 40% at 92% 70%, #9b2f3a, transparent 70%),
+  radial-gradient(in oklab 55% 30% at 50% 48%, #6b4a14, transparent 70%); }
+
 /* Legacy pattern kept for anything still using it. */
 .pad-grid {
   background-color: var(--pad-top);
@@ -346,10 +429,6 @@ textarea,
   background-size: 22px 22px;
 }
 
-.wall-aurora { background-image: radial-gradient(120% 80% at 10% 0%, rgba(94, 92, 230, 0.35), transparent 60%), radial-gradient(100% 80% at 100% 100%, rgba(48, 209, 88, 0.25), transparent 60%); }
-.wall-sunset { background-image: radial-gradient(120% 90% at 0% 0%, rgba(255, 159, 10, 0.35), transparent 60%), radial-gradient(110% 80% at 100% 100%, rgba(255, 55, 95, 0.3), transparent 60%); }
-.wall-ocean { background-image: radial-gradient(120% 90% at 100% 0%, rgba(64, 200, 224, 0.35), transparent 60%), radial-gradient(110% 80% at 0% 100%, rgba(10, 132, 255, 0.3), transparent 60%); }
-.wall-graphite { background-image: linear-gradient(160deg, rgba(120, 120, 128, 0.25), transparent 70%); }
 
 /* ---------------------------------------------------------------- motion */
 

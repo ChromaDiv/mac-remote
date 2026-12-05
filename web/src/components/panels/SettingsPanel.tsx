@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ACCENTS, DEFAULT_SETTINGS, orderedPanels, settingsStore, type Accent, type PanelId, type Wallpaper } from "@/lib/settings";
+import { ACCENTS, DEFAULT_SETTINGS, WALLPAPERS, orderedPanels, settingsStore, wallpaperOf, type Accent, type PanelId } from "@/lib/settings";
 import { useStore } from "@/lib/store";
 import { connStore, request } from "@/lib/remote";
 import { pairingStore, savePairing } from "@/lib/pairing";
@@ -9,7 +9,6 @@ import { PANEL_META } from "../TabBar";
 import { Icon } from "../Icon";
 import { Card, PanelScroll, Row, Section, Segmented, Slider, Toggle, cx, toast } from "../ui";
 
-const WALLPAPERS: Wallpaper[] = ["none", "aurora", "sunset", "ocean", "graphite"];
 
 export function SettingsPanel() {
   const s = useStore(settingsStore);
@@ -61,12 +60,29 @@ export function SettingsPanel() {
               </button>
             ))}
           </div>
-          <div className="grid grid-cols-5 gap-2">
-            {WALLPAPERS.map((w) => (
-              <button key={w} type="button" onClick={() => set({ wallpaper: w })} className={cx("control flex h-14 flex-col items-center justify-end rounded-[14px] bg-bg pb-1 text-[10px] font-medium capitalize", w !== "none" && `wall-${w}`, s.wallpaper === w && "ring-2 ring-accent")}>
-                {w}
-              </button>
-            ))}
+          <div className="mb-1 mt-1 text-[13px] text-fg-2">Background</div>
+          <div className="grid grid-cols-4 gap-2.5">
+            {WALLPAPERS.map((w) => {
+              const selected = wallpaperOf(s) === w.id;
+              return (
+                <button key={w.id} type="button" onClick={() => set({ wallpaper: w.id })} className="control flex flex-col items-center gap-1.5" aria-pressed={selected}>
+                  <span
+                    className={cx(
+                      "wallpaper relative flex h-[72px] w-full items-end justify-end overflow-hidden rounded-[16px] p-1.5 transition-transform duration-200",
+                      `wp-${w.id}`,
+                      selected ? "scale-[1.03] shadow-[0_0_0_2.5px_var(--accent)]" : "shadow-[inset_0_0_0_0.5px_var(--hairline)]",
+                    )}
+                  >
+                    {selected && (
+                      <span className="relative flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white">
+                        <Icon name="check" size={13} />
+                      </span>
+                    )}
+                  </span>
+                  <span className={cx("text-[12px]", selected ? "font-semibold text-fg" : "text-fg-2")}>{w.label}</span>
+                </button>
+              );
+            })}
           </div>
         </Card>
       </Section>

@@ -42,8 +42,8 @@ Push-Location $AgentDir
 npm install --no-save --no-audit --no-fund --omit=dev --os=win32 --cpu=x64 "node-datachannel@$DcVersion" | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "npm install node-datachannel failed" }
 Pop-Location
-if (-not (Test-Path (Join-Path $AgentDir "node_modules\@node-datachannel\win32-x64\package.json")) -and
-    -not (Get-ChildItem -Recurse -Filter "*.node" (Join-Path $AgentDir "node_modules\node-datachannel") -ErrorAction SilentlyContinue)) {
+# The native library comes as an optional per-platform package.
+if (-not (Test-Path (Join-Path $AgentDir "node_modules\@node-datachannel\win32-x64-msvc\node_datachannel.node"))) {
   throw "node-datachannel for win32-x64 is missing"
 }
 

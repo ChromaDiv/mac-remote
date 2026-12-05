@@ -1,6 +1,8 @@
-# Mac Remote
+# Desk Remote
 
-A Home Screen web app (PWA) for iPhone and Android that turns your phone into a trackpad, keyboard, media remote and more for your Mac. The phone talks directly to a small agent on the Mac. No account, VPN or paid service is needed.
+A Home Screen web app (PWA) for iPhone and Android that turns your phone into a trackpad, keyboard, media remote and more for your **Mac or Windows PC**. The phone talks directly to a small agent on the computer. No account, VPN or paid service is needed.
+
+(The Mac app is still called "Mac Remote"; this README says "Mac" where something is macOS only.)
 
 The phone reaches the Mac in one of three ways, tried in this order:
 
@@ -40,6 +42,23 @@ That's it. Mac Remote starts automatically when you log in, and the phone app co
 - **Update:** run the same command again.
 - **Uninstall:** `curl -fsSL https://mac-remote.macremote-signal.workers.dev/install.sh | sh -s -- --uninstall`
 
+### On a Windows PC (Windows 10 or 11)
+
+Open PowerShell (press Win, type "PowerShell", press Enter), paste this line and press Enter:
+
+```powershell
+irm https://mac-remote.macremote-signal.workers.dev/install.ps1 | iex
+```
+
+Desk Remote appears in the system tray (near the clock) and opens a window with a QR code. Scan it with your phone, add the app to your home screen, then tap **Scan QR code** in the app. No admin rights are needed and nothing needs allowing in Settings. If Windows asks whether Node.js may use the network, choose **Allow**: that's how the phone connects.
+
+- **Update:** run the same command again.
+- **Uninstall:** `$env:DESKREMOTE_UNINSTALL=1; irm https://mac-remote.macremote-signal.workers.dev/install.ps1 | iex`
+
+On Windows, ⌘ in your shortcuts becomes Ctrl, ⌥ becomes Alt, and the keyboard shows Ctrl/Alt/Win/Shift. Three-finger swipes switch virtual desktops (←/→), open Task View (↑) and show the desktop (↓). Windows doesn't let any app control windows that run as administrator (Task Manager, installers) unless that app also runs as administrator.
+
+### Signing
+
 There's no paid Apple Developer signature, because the project is free. That's why it installs from Terminal: apps downloaded in a browser are blocked by macOS until they're notarized. After an update, macOS may ask for Accessibility again. If the pointer stops moving, toggle Mac Remote off and on in System Settings → Privacy & Security → Accessibility.
 
 The rest of this README is for developers: building from source, self-hosting the relay, and how it works.
@@ -54,7 +73,8 @@ The rest of this README is for developers: building from source, self-hosting th
 | `web/` | Next.js App Router + Tailwind v4, static export, PWA (manifest, service worker, icons, splash screens) |
 | `signal/` | Cloudflare Worker: hosts the PWA and relays WebRTC setup through one Durable Object per paired Mac |
 | `app/` | Menu bar app (Swift) that bundles the agent, helper and a Node runtime into `Mac Remote.app`; `app/build.sh` builds it |
-| `.github/workflows/` | CI (tests, macOS app build) and Release (builds Apple Silicon + Intel apps when a `v*` tag is pushed) |
+| `windows/` | Windows tray app (C#, .NET Framework 4.8, built into Windows) that is also the input helper (`SendInput`, Core Audio, the media session, the clipboard, screenshots); `windows/build.ps1` bundles it with the agent and a Node runtime |
+| `.github/workflows/` | CI (tests, macOS and Windows app builds with smoke tests) and Release (builds the Apple Silicon, Intel and Windows apps when a `v*` tag is pushed) |
 
 ## Features
 

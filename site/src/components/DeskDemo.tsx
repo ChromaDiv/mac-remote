@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { IPhone } from "./IPhone";
 
 type Tab = "trackpad" | "media";
 type Finger = { x: number; y: number; tap: number } | null;
@@ -210,9 +211,7 @@ export function DeskDemo() {
         </div>
 
         {/* Phone lying on the mat (from small tablets up) */}
-        <div className="absolute bottom-[5%] right-[4.5%] hidden w-[26%] rotate-[-4deg] [container-type:inline-size] sm:block">
-          <IPhone>{phone(true)}</IPhone>
-        </div>
+        <IPhone className="absolute bottom-[5%] right-[4.5%] hidden w-[26%] rotate-[-4deg] sm:block">{phone(true)}</IPhone>
 
         {/* On a phone, your own screen is the trackpad */}
         <div className="mt-5 sm:hidden">
@@ -269,37 +268,6 @@ const SIZES = {
     tab: "py-2 text-[13px]",
   },
 } as const;
-
-/** A current iPhone: thin titanium frame, Dynamic Island, status bar and home indicator. */
-function IPhone({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="relative rounded-[16.5cqw] bg-[linear-gradient(145deg,#6b727c,#2b3139_30%,#1b2027_65%,#565d67)] p-[2.3cqw] shadow-[0_24px_40px_-14px_rgb(0_0_0/0.65)] ring-1 ring-black/60">
-      {/* side buttons */}
-      <span className="absolute -left-[0.9cqw] top-[17%] h-[5%] w-[1.1cqw] rounded-l-[0.6cqw] bg-[#4a515a]" />
-      <span className="absolute -left-[0.9cqw] top-[25%] h-[9%] w-[1.1cqw] rounded-l-[0.6cqw] bg-[#4a515a]" />
-      <span className="absolute -left-[0.9cqw] top-[36%] h-[9%] w-[1.1cqw] rounded-l-[0.6cqw] bg-[#4a515a]" />
-      <span className="absolute -right-[0.9cqw] top-[29%] h-[13%] w-[1.1cqw] rounded-r-[0.6cqw] bg-[#4a515a]" />
-      <div className="relative aspect-[9/19.5] overflow-hidden rounded-[14.2cqw] bg-[#10151b] ring-1 ring-black">
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-[13.5cqw] items-center justify-between px-[9cqw] pt-[1.2cqw] text-[4.5cqw] font-semibold text-white">
-          <span className="tabular-nums">9:41</span>
-          <span className="flex items-center gap-[1.3cqw]">
-            <svg viewBox="0 0 18 12" className="h-[2.9cqw]" fill="currentColor" aria-hidden><rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="5.5" width="3" height="6.5" rx="1" /><rect x="10" y="3" width="3" height="9" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" /></svg>
-            <svg viewBox="0 0 16 12" className="h-[2.9cqw]" fill="currentColor" aria-hidden><path d="M8 2.2c2.3 0 4.4.9 6 2.4l1.3-1.4A10.6 10.6 0 0 0 8 .3 10.6 10.6 0 0 0 .7 3.2L2 4.6a8.6 8.6 0 0 1 6-2.4zm0 3.7c1.3 0 2.5.5 3.4 1.3l1.3-1.4A6.8 6.8 0 0 0 8 4a6.8 6.8 0 0 0-4.7 1.8l1.3 1.4C5.5 6.4 6.7 5.9 8 5.9zm0 3.6c.5 0 .9.2 1.2.5L8 11.6 6.8 10c.3-.3.7-.5 1.2-.5z" /></svg>
-            <span className="flex items-center">
-              <span className="flex h-[3.2cqw] w-[6.4cqw] items-center rounded-[1cqw] border-[0.35cqw] border-white/45 p-[0.4cqw]"><span className="h-full w-[80%] rounded-[0.5cqw] bg-white" /></span>
-              <span className="ml-[0.3cqw] h-[1.2cqw] w-[0.45cqw] rounded-r bg-white/45" />
-            </span>
-          </span>
-        </div>
-        <div className="pointer-events-none absolute left-1/2 top-[2.7cqw] z-30 flex h-[8.6cqw] w-[29cqw] -translate-x-1/2 items-center justify-end rounded-full bg-black pr-[2.4cqw]">
-          <span className="h-[2.6cqw] w-[2.6cqw] rounded-full bg-[radial-gradient(circle_at_35%_35%,#2b3a55,#0b0f16_70%)]" />
-        </div>
-        {children}
-        <div className="pointer-events-none absolute bottom-[2.4cqw] left-1/2 z-20 h-[1.4cqw] w-[34cqw] -translate-x-1/2 rounded-full bg-white/75" />
-      </div>
-    </div>
-  );
-}
 
 function PhoneScreen(props: {
   framed: boolean;

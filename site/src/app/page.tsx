@@ -1,6 +1,7 @@
 import { DeskDemo } from "@/components/DeskDemo";
 import { HeroDownload, Install } from "@/components/Install";
 import { GitHubStars } from "@/components/GitHubStars";
+import { IPhone } from "@/components/IPhone";
 import {
   CHANGELOG_URL, DEMO_URL, DOCS_URL, GITHUB_URL, PHONE_APP_URL, RELEASES_URL, TROUBLESHOOTING_URL,
 } from "@/lib/site";
@@ -23,7 +24,7 @@ export default function Home() {
               Set up in about two minutes.
             </h2>
             <p className="mt-5 max-w-[58ch] text-[18px] leading-relaxed text-slate">
-              One line installs the app on your computer. Your phone needs nothing from an app store: the phone app opens in the browser and lives on your Home Screen.
+              Download the app for your computer. Your phone needs nothing from an app store: the phone app opens in the browser and lives on your Home Screen.
             </p>
             <div className="mt-12">
               <Install />
@@ -90,12 +91,12 @@ function Hero() {
   );
 }
 
-function Phone({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
+function Phone({ src, alt, className = "", light = false }: { src: string; alt: string; className?: string; light?: boolean }) {
   return (
-    <div className={`rounded-[46px] bg-[#1a2028] p-[10px] shadow-[0_40px_70px_-30px_rgb(22_32_43/0.6)] ring-1 ring-black/30 ${className}`}>
+    <IPhone status={light ? "light" : "dark"} className={className} shadow="shadow-[0_40px_70px_-30px_rgb(22_32_43/0.6)]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} width={786} height={1704} loading="lazy" className="block h-auto w-full rounded-[37px]" />
-    </div>
+      <img src={src} alt={alt} width={786} height={1704} loading="lazy" className="block h-auto w-full" />
+    </IPhone>
   );
 }
 
@@ -209,7 +210,7 @@ function Toolbox() {
         <div className="relative mx-auto flex h-[520px] w-full max-w-[520px] items-start justify-center sm:h-[600px]">
           <Phone src="/screens/apps.jpg" alt="The Apps tab" className="absolute left-0 top-10 w-[46%] -rotate-[5deg]" />
           <Phone src="/screens/peek.jpg" alt="Screen Peek" className="absolute right-0 top-0 w-[46%] rotate-[4deg]" />
-          <Phone src="/screens/settings.jpg" alt="Themes and backgrounds in Settings" className="absolute left-1/2 top-[30%] z-10 w-[48%] -translate-x-1/2" />
+          <Phone light src="/screens/settings.jpg" alt="Themes and backgrounds in Settings" className="absolute left-1/2 top-[30%] z-10 w-[48%] -translate-x-1/2" />
         </div>
       </div>
     </section>
@@ -298,7 +299,7 @@ function OpenSource() {
 
 const FAQ = [
   ["Is it really free?", "Yes. There are no ads, accounts or paid features, and the code is open source under the MIT license."],
-  ["Why do I install it from Terminal on a Mac?", "Apps downloaded in a browser are blocked by macOS unless they're notarized through a paid Apple developer account. The one-line install avoids that, and it only downloads from the project's GitHub releases, checking every file against published checksums."],
+  ["Why does macOS ask me to click Open Anyway?", "Apple only skips that check for apps notarized through a paid developer account, and Desk Remote is free. You confirm it once in System Settings, Privacy & Security. The one-line Terminal install avoids the prompt, and checks every file against the published checksums."],
   ["Does it work when I'm away from home?", "Usually. Your phone connects directly to your computer over the internet when the networks allow it. A few strict office or mobile networks block direct connections; on the same Wi-Fi, Local mode still works."],
   ["Why isn't the phone app in the App Store?", "It doesn't need to be. It's a web app you add to your Home Screen, where it opens full screen with its own icon and updates itself."],
   ["Does it work with Linux?", "Not yet. Desk Remote supports macOS 14 or later and Windows 10 and 11."],

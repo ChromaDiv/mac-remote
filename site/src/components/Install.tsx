@@ -20,9 +20,16 @@ export function useVisitor() {
   return v;
 }
 
+/** Start a download and bring the visitor to the steps for what to do with it. */
+function downloadAndShowSteps(os: Os) {
+  window.dispatchEvent(new CustomEvent("desk:os", { detail: os }));
+  setTimeout(() => { location.hash = `install-${os}`; }, 150);
+}
+
 export function HeroDownload() {
   const v = useVisitor();
   const os: Os = v === "windows" ? "windows" : "mac";
+  const other: Os = os === "mac" ? "windows" : "mac";
   if (v === "phone") {
     return (
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -36,21 +43,21 @@ export function HeroDownload() {
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
       <a
-        href={`#install-${os}`}
-        onClick={() => window.dispatchEvent(new CustomEvent("desk:os", { detail: os }))}
+        href={os === "mac" ? DOWNLOADS.macArm : DOWNLOADS.windows}
+        onClick={() => downloadAndShowSteps(os)}
         className="inline-flex h-12 items-center gap-2.5 rounded-[14px] bg-ink px-5 text-[16px] font-semibold text-white shadow-[0_10px_24px_-12px_rgb(22_32_43/0.8)] transition-colors hover:bg-[#25313f]"
       >
-        <OsIcon os={os} className="h-[18px] w-[18px]" />
+        <DownloadIcon className="h-[18px] w-[18px]" />
         Download for {os === "mac" ? "Mac" : "Windows"}
       </a>
       <a
-        href={`#install-${os === "mac" ? "windows" : "mac"}`}
-        onClick={() => window.dispatchEvent(new CustomEvent("desk:os", { detail: os === "mac" ? "windows" : "mac" }))}
+        href={other === "mac" ? DOWNLOADS.macArm : DOWNLOADS.windows}
+        onClick={() => downloadAndShowSteps(other)}
         className="inline-flex h-12 items-center rounded-[6px] px-1 text-[16px] font-semibold text-ink underline decoration-line decoration-2 underline-offset-[6px] transition-colors hover:decoration-ink"
       >
-        or for {os === "mac" ? "Windows" : "Mac"}
+        or for {other === "mac" ? "Mac" : "Windows"}
       </a>
     </div>
   );
@@ -88,7 +95,7 @@ export function Install() {
         <div className="mb-10 rounded-[20px] bg-ink p-6 text-white sm:p-7">
           <p className="text-[19px] font-semibold">You&apos;re on your phone.</p>
           <p className="mt-2 max-w-[56ch] text-white/75">
-            Setup starts on your computer: open mymaclab.com there and run the install command. Meanwhile, try everything with a simulated computer.
+            Setup starts on your computer: open mymaclab.com there and download Desk Remote. Meanwhile, try everything with a simulated computer.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <a href={DEMO_URL} className="inline-flex h-11 items-center rounded-[12px] bg-white px-4 font-semibold text-ink">Try the demo</a>
@@ -104,7 +111,7 @@ export function Install() {
             type="button"
             role="tab"
             aria-selected={os === o}
-            aria-controls="install-steps"
+            aria-controls="install-panel"
             onClick={() => setOs(o)}
             className={`inline-flex h-10 items-center gap-2 rounded-[11px] px-4 text-[15px] font-semibold transition-colors ${os === o ? "bg-white text-ink shadow-[0_1px_3px_rgb(22_32_43/0.15)]" : "text-slate hover:text-ink"}`}
           >
@@ -114,57 +121,96 @@ export function Install() {
         ))}
       </div>
 
-      <ol id="install-steps" role="tabpanel" className="mt-10 grid gap-10 lg:grid-cols-[1.35fr_1fr_1fr] lg:gap-12">
-        <Step n={1} title={mac ? "Run one line in Terminal" : "Run one line in PowerShell"}>
-          <p>
-            {mac
-              ? "Open Terminal (press ⌘ Space, type Terminal), paste this and press Return."
-              : "Open PowerShell (press Win, type PowerShell), paste this and press Enter. No admin rights needed."}
-          </p>
-          <Command text={mac ? MAC_COMMAND : WINDOWS_COMMAND} />
-        </Step>
-        <Step n={2} title={mac ? "Allow Accessibility" : "Allow the network"}>
-          <p>
-            {mac
-              ? "Desk Remote opens a setup window. Click Allow and switch on Desk Remote in System Settings. macOS asks this of every app that moves the pointer."
-              : "If Windows asks whether Node.js may use the network, choose Allow. That's how your phone reaches the PC."}
-          </p>
-        </Step>
-        <Step n={3} title="Scan with your phone">
-          <p>
-            Scan the QR code with your phone&apos;s camera, add the app to your Home Screen, open it and scan once more. It reconnects by itself from then on.
-          </p>
-        </Step>
-      </ol>
-
-      <div className="mt-12 flex flex-col gap-4 border-t border-line pt-6 text-[15px] text-slate sm:flex-row sm:items-start sm:justify-between">
-        <p className="max-w-[60ch]">
-          {mac ? "macOS 14 Sonoma or later, Apple Silicon or Intel." : "Windows 10 or 11, 64-bit."} To update, run the same line again.
-          {release && <> The latest version is {release.tag}, released {release.date}.</>}
-        </p>
-        <details className="group shrink-0 sm:text-right">
-          <summary className="cursor-pointer list-none font-semibold text-ink underline decoration-line decoration-2 underline-offset-4 hover:decoration-ink [&::-webkit-details-marker]:hidden">
-            Prefer a direct download?
-          </summary>
-          <div className="mt-3 flex flex-col gap-1.5 sm:items-end">
-            {mac ? (
-              <>
-                <a className="text-signal-ink hover:underline" href={DOWNLOADS.macArm}>Desk Remote for Apple Silicon (.zip)</a>
-                <a className="text-signal-ink hover:underline" href={DOWNLOADS.macIntel}>Desk Remote for Intel Macs (.zip)</a>
-                <span className="max-w-[40ch] text-[13px]">The app isn&apos;t notarized by Apple, so macOS blocks it when it comes from a browser. The Terminal line avoids that.</span>
-              </>
-            ) : (
-              <>
-                <a className="text-signal-ink hover:underline" href={DOWNLOADS.windows}>Desk Remote for Windows (.zip)</a>
-                <span className="max-w-[40ch] text-[13px]">Unzip it and run DeskRemote.exe. The PowerShell line also adds it to the Start menu.</span>
-              </>
-            )}
-            <a className="text-signal-ink hover:underline" href={DOWNLOADS.checksums}>SHA-256 checksums</a>
-            <a className="text-signal-ink hover:underline" href={RELEASES_URL}>All releases</a>
+      <div id="install-panel" role="tabpanel">
+        {/* Download: the first option */}
+        <div className="mt-8 flex flex-col gap-5 rounded-[24px] bg-white p-6 ring-1 ring-line sm:flex-row sm:items-center sm:justify-between sm:p-8">
+          <div>
+            <p className="text-[22px] font-bold tracking-[-0.02em]">Desk Remote for {mac ? "Mac" : "Windows"}</p>
+            <p className="mt-1 text-[15px] text-slate">
+              {mac ? "macOS 14 Sonoma or later." : "Windows 10 or 11, 64-bit. No admin rights needed."}
+              {release && <> Version {release.tag}, released {release.date}.</>}
+            </p>
           </div>
-        </details>
+          <div className="flex flex-col gap-2.5 sm:items-end">
+            <a
+              href={mac ? DOWNLOADS.macArm : DOWNLOADS.windows}
+              className="inline-flex h-13 items-center justify-center gap-2.5 rounded-[14px] bg-signal px-6 py-3.5 text-[17px] font-semibold text-white shadow-[0_12px_24px_-12px_#0a84ff] transition-colors hover:bg-signal-ink"
+            >
+              <DownloadIcon className="h-5 w-5" />
+              {mac ? "Download for Apple Silicon" : "Download for Windows"}
+            </a>
+            {mac && (
+              <a href={DOWNLOADS.macIntel} className="text-[14.5px] font-semibold text-signal-ink hover:underline">
+                Mac with an Intel chip? Download the Intel version
+              </a>
+            )}
+          </div>
+        </div>
+
+        <ol className="mt-10 grid gap-10 lg:grid-cols-3 lg:gap-12">
+          {mac ? (
+            <>
+              <Step n={1} title="Move it to Applications">
+                <p>Open the download, then drag Desk Remote into your Applications folder.</p>
+              </Step>
+              <Step n={2} title="Open it once from Settings">
+                <p>
+                  Desk Remote is free, so it isn&apos;t notarized by Apple, and the first time macOS says it can&apos;t check it. Click Done, then go to System Settings, Privacy &amp; Security, scroll down and click Open Anyway.
+                </p>
+              </Step>
+              <Step n={3} title="Allow and scan">
+                <p>
+                  In the setup window, click Allow next to Accessibility. Then scan the QR code with your phone&apos;s camera, add the app to your Home Screen, open it and scan once more.
+                </p>
+              </Step>
+            </>
+          ) : (
+            <>
+              <Step n={1} title="Extract and open">
+                <p>Right-click the download, choose Extract All, then open DeskRemote.exe in the new folder.</p>
+              </Step>
+              <Step n={2} title="Get past SmartScreen">
+                <p>
+                  Windows may say it protected your PC, because the app is new and unsigned. Click More info, then Run anyway. If it asks whether Node.js may use the network, choose Allow.
+                </p>
+              </Step>
+              <Step n={3} title="Scan with your phone">
+                <p>
+                  Scan the QR code with your phone&apos;s camera, add the app to your Home Screen, open it and scan once more. Tick Start Desk Remote when I sign in to keep it ready.
+                </p>
+              </Step>
+            </>
+          )}
+        </ol>
+
+        {/* The one-line install: second option */}
+        <div className="mt-14 grid gap-6 border-t border-line pt-10 lg:grid-cols-[1fr_1.3fr] lg:items-center lg:gap-12">
+          <div>
+            <h3 className="text-[20px] font-bold tracking-[-0.02em]">Or install with one line</h3>
+            <p className="mt-2 max-w-[48ch] text-[16px] leading-relaxed text-slate">
+              {mac
+                ? "Paste this into Terminal instead. It installs to Applications, skips the security prompt, starts Desk Remote at login, and updates it when you run it again."
+                : "Paste this into PowerShell instead. It installs Desk Remote, adds it to the Start menu, starts it at sign-in, and updates it when you run it again."}
+            </p>
+          </div>
+          <Command text={mac ? MAC_COMMAND : WINDOWS_COMMAND} />
+        </div>
+
+        <p className="mt-10 text-[14.5px] text-slate">
+          Every download is published on GitHub with its{" "}
+          <a className="font-semibold text-signal-ink hover:underline" href={DOWNLOADS.checksums}>SHA-256 checksums</a>. See{" "}
+          <a className="font-semibold text-signal-ink hover:underline" href={RELEASES_URL}>all releases</a>.
+        </p>
       </div>
     </div>
+  );
+}
+
+function DownloadIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" className={className} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M10 3v10M5.5 8.5 10 13l4.5-4.5M4 16.5h12" />
+    </svg>
   );
 }
 

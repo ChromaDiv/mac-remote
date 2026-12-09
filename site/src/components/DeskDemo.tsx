@@ -155,8 +155,9 @@ export function DeskDemo() {
     if (!interacted.current) { interacted.current = true; setHint(true); }
   }, []);
 
-  const phone = (
+  const phone = (framed: boolean) => (
     <PhoneScreen
+      framed={framed}
       tab={tab}
       onTab={(t) => { takeOver(); setTab(t); }}
       finger={finger}
@@ -209,15 +210,13 @@ export function DeskDemo() {
         </div>
 
         {/* Phone lying on the mat (from small tablets up) */}
-        <div className="absolute bottom-[6%] right-[4.5%] hidden w-[25%] rotate-[-4deg] sm:block">
-          <div className="rounded-[18%/8.5%] bg-[#1a2028] p-[3.5%] shadow-[0_24px_40px_-14px_rgb(0_0_0/0.65)] ring-1 ring-white/10">
-            <div className="relative aspect-[9/19] overflow-hidden rounded-[15%/7%] bg-[#141a21]">{phone}</div>
-          </div>
+        <div className="absolute bottom-[5%] right-[4.5%] hidden w-[26%] rotate-[-4deg] [container-type:inline-size] sm:block">
+          <IPhone>{phone(true)}</IPhone>
         </div>
 
         {/* On a phone, your own screen is the trackpad */}
         <div className="mt-5 sm:hidden">
-          <div className="relative h-[300px] overflow-hidden rounded-[22px] bg-[#141a21] ring-1 ring-white/10">{phone}</div>
+          <div className="relative h-[320px] overflow-hidden rounded-[24px] bg-[#141a21] ring-1 ring-white/10">{phone(false)}</div>
         </div>
       </div>
 
@@ -229,7 +228,81 @@ export function DeskDemo() {
   );
 }
 
+/** Sizes inside the iPhone mockup scale with the phone (cqw); the full-width panel on phones uses pixels. */
+const SIZES = {
+  framed: {
+    header: "px-[7.5cqw] pt-[16.5cqw]",
+    title: "text-[8.2cqw]",
+    pill: "gap-[1.2cqw] px-[2.4cqw] py-[0.9cqw] text-[3.9cqw]",
+    dot: "h-[1.8cqw] w-[1.8cqw]",
+    body: "mx-[5.5cqw] mb-[4.5cqw] mt-[4cqw]",
+    pad: "rounded-[6cqw]",
+    finger: "h-[15cqw] w-[15cqw]",
+    card: "rounded-[5cqw] p-[4.5cqw]",
+    cardTitle: "text-[5cqw]",
+    cardSub: "mt-[0.6cqw] text-[4.2cqw]",
+    play: "h-[25cqw] w-[25cqw]",
+    playIcon: "h-[10.5cqw] w-[10.5cqw]",
+    round: "h-[16cqw] w-[16cqw]",
+    roundIcon: "h-[8cqw] w-[8cqw]",
+    volLabel: "mb-[2.5cqw] text-[4.2cqw]",
+    tabs: "mx-[7.5cqw] mb-[10.5cqw] p-[1.1cqw] gap-[1cqw]",
+    tab: "py-[2.3cqw] text-[4.6cqw]",
+  },
+  panel: {
+    header: "px-5 pt-5",
+    title: "text-[19px]",
+    pill: "gap-1 px-2 py-0.5 text-[11px]",
+    dot: "h-1.5 w-1.5",
+    body: "mx-4 mb-4 mt-3",
+    pad: "rounded-[16px]",
+    finger: "h-10 w-10",
+    card: "rounded-[12px] p-3",
+    cardTitle: "text-[13px]",
+    cardSub: "mt-0.5 text-[12px]",
+    play: "h-14 w-14",
+    playIcon: "h-6 w-6",
+    round: "h-11 w-11",
+    roundIcon: "h-5 w-5",
+    volLabel: "mb-2 text-[12px]",
+    tabs: "mx-4 mb-4 p-1 gap-1",
+    tab: "py-2 text-[13px]",
+  },
+} as const;
+
+/** A current iPhone: thin titanium frame, Dynamic Island, status bar and home indicator. */
+function IPhone({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="relative rounded-[16.5cqw] bg-[linear-gradient(145deg,#6b727c,#2b3139_30%,#1b2027_65%,#565d67)] p-[2.3cqw] shadow-[0_24px_40px_-14px_rgb(0_0_0/0.65)] ring-1 ring-black/60">
+      {/* side buttons */}
+      <span className="absolute -left-[0.9cqw] top-[17%] h-[5%] w-[1.1cqw] rounded-l-[0.6cqw] bg-[#4a515a]" />
+      <span className="absolute -left-[0.9cqw] top-[25%] h-[9%] w-[1.1cqw] rounded-l-[0.6cqw] bg-[#4a515a]" />
+      <span className="absolute -left-[0.9cqw] top-[36%] h-[9%] w-[1.1cqw] rounded-l-[0.6cqw] bg-[#4a515a]" />
+      <span className="absolute -right-[0.9cqw] top-[29%] h-[13%] w-[1.1cqw] rounded-r-[0.6cqw] bg-[#4a515a]" />
+      <div className="relative aspect-[9/19.5] overflow-hidden rounded-[14.2cqw] bg-[#10151b] ring-1 ring-black">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-[13.5cqw] items-center justify-between px-[9cqw] pt-[1.2cqw] text-[4.5cqw] font-semibold text-white">
+          <span className="tabular-nums">9:41</span>
+          <span className="flex items-center gap-[1.3cqw]">
+            <svg viewBox="0 0 18 12" className="h-[2.9cqw]" fill="currentColor" aria-hidden><rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="5.5" width="3" height="6.5" rx="1" /><rect x="10" y="3" width="3" height="9" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" /></svg>
+            <svg viewBox="0 0 16 12" className="h-[2.9cqw]" fill="currentColor" aria-hidden><path d="M8 2.2c2.3 0 4.4.9 6 2.4l1.3-1.4A10.6 10.6 0 0 0 8 .3 10.6 10.6 0 0 0 .7 3.2L2 4.6a8.6 8.6 0 0 1 6-2.4zm0 3.7c1.3 0 2.5.5 3.4 1.3l1.3-1.4A6.8 6.8 0 0 0 8 4a6.8 6.8 0 0 0-4.7 1.8l1.3 1.4C5.5 6.4 6.7 5.9 8 5.9zm0 3.6c.5 0 .9.2 1.2.5L8 11.6 6.8 10c.3-.3.7-.5 1.2-.5z" /></svg>
+            <span className="flex items-center">
+              <span className="flex h-[3.2cqw] w-[6.4cqw] items-center rounded-[1cqw] border-[0.35cqw] border-white/45 p-[0.4cqw]"><span className="h-full w-[80%] rounded-[0.5cqw] bg-white" /></span>
+              <span className="ml-[0.3cqw] h-[1.2cqw] w-[0.45cqw] rounded-r bg-white/45" />
+            </span>
+          </span>
+        </div>
+        <div className="pointer-events-none absolute left-1/2 top-[2.7cqw] z-30 flex h-[8.6cqw] w-[29cqw] -translate-x-1/2 items-center justify-end rounded-full bg-black pr-[2.4cqw]">
+          <span className="h-[2.6cqw] w-[2.6cqw] rounded-full bg-[radial-gradient(circle_at_35%_35%,#2b3a55,#0b0f16_70%)]" />
+        </div>
+        {children}
+        <div className="pointer-events-none absolute bottom-[2.4cqw] left-1/2 z-20 h-[1.4cqw] w-[34cqw] -translate-x-1/2 rounded-full bg-white/75" />
+      </div>
+    </div>
+  );
+}
+
 function PhoneScreen(props: {
+  framed: boolean;
   tab: Tab;
   onTab: (t: Tab) => void;
   finger: Finger;
@@ -245,6 +318,7 @@ function PhoneScreen(props: {
   onVolume: (v: number) => void;
 }) {
   const { tab, finger } = props;
+  const z = props.framed ? SIZES.framed : SIZES.panel;
   const drag = useRef<{ id: number; x: number; y: number; t: number; moved: number } | null>(null);
   const padRef = useRef<HTMLDivElement>(null);
 
@@ -255,10 +329,10 @@ function PhoneScreen(props: {
 
   return (
     <div className="flex h-full flex-col text-white">
-      <div className="flex items-baseline justify-between px-[9%] pt-[11%] sm:pt-[14%]">
-        <span className="text-[clamp(13px,1.5vw,19px)] font-bold tracking-[-0.02em]">{tab === "trackpad" ? "Trackpad" : "Media"}</span>
-        <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white/75">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#34c759]" />12 ms
+      <div className={`flex items-center justify-between ${z.header}`}>
+        <span className={`${z.title} font-bold tracking-[-0.02em]`}>{tab === "trackpad" ? "Trackpad" : "Media"}</span>
+        <span className={`flex shrink-0 items-center whitespace-nowrap rounded-full bg-white/10 font-semibold text-white/75 ${z.pill}`}>
+          <span className={`rounded-full bg-[#34c759] ${z.dot}`} />12 ms
         </span>
       </div>
 
@@ -268,7 +342,7 @@ function PhoneScreen(props: {
           tabIndex={0}
           role="application"
           aria-label="Demo trackpad. Drag to move the pointer, tap to click. Arrow keys also move it, Enter clicks."
-          className="pad-dots relative mx-[6%] my-[5%] flex-1 cursor-grab touch-none rounded-[14px] bg-gradient-to-b from-[#252d37] to-[#1c232c] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] active:cursor-grabbing"
+          className={`pad-dots relative flex-1 cursor-grab touch-none bg-gradient-to-b from-[#252d37] to-[#1c232c] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] active:cursor-grabbing ${z.body} ${z.pad}`}
           onPointerDown={(e) => {
             e.preventDefault();
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -304,35 +378,35 @@ function PhoneScreen(props: {
           {finger && (
             <span
               key={finger.tap || "drag"}
-              className={`pointer-events-none absolute h-9 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/25 ring-1 ring-white/40 ${finger.tap ? "finger-tap" : ""}`}
+              className={`pointer-events-none absolute ${z.finger} -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/25 ring-1 ring-white/40 ${finger.tap ? "finger-tap" : ""}`}
               style={{ left: `${finger.x * 100}%`, top: `${finger.y * 100}%` }}
             />
           )}
         </div>
       ) : (
-        <div className="mx-[6%] my-[5%] flex flex-1 flex-col justify-center gap-[8%]">
-          <div className="rounded-[12px] bg-white/[0.07] p-3">
-            <div className="text-[12px] font-semibold">Sunrise.mov</div>
-            <div className="mt-0.5 text-[11px] text-white/55">{mmss(props.time)} of {mmss(CLIP_SECONDS)}</div>
+        <div className={`flex flex-1 flex-col justify-center gap-[8%] ${z.body}`}>
+          <div className={`bg-white/[0.07] ${z.card}`}>
+            <div className={`${z.cardTitle} font-semibold`}>Sunrise.mov</div>
+            <div className={`${z.cardSub} text-white/55`}>{mmss(props.time)} of {mmss(CLIP_SECONDS)}</div>
           </div>
           <div className="flex items-center justify-between">
-            <RoundButton label="Back 10 seconds" onClick={() => props.onSeek(-10)}>
+            <RoundButton size={z.round} icon={z.roundIcon} label="Back 10 seconds" onClick={() => props.onSeek(-10)}>
               <path d="M9 5 4 9.5 9 14M4.5 9.5H12a4 4 0 0 1 0 8h-2" />
             </RoundButton>
             <button
               type="button"
               onClick={props.onPlay}
               aria-label={props.playing ? "Pause" : "Play"}
-              className="flex h-14 w-14 items-center justify-center rounded-full bg-signal shadow-[0_6px_18px_-6px_#0a84ff] transition-transform active:scale-95"
+              className={`flex ${z.play} items-center justify-center rounded-full bg-signal shadow-[0_6px_18px_-6px_#0a84ff] transition-transform active:scale-95`}
             >
-              <svg viewBox="0 0 20 20" className="h-6 w-6 fill-white">{props.playing ? <path d="M6 4h3v12H6zM11 4h3v12h-3z" /> : <path d="M6.5 4v12l9.5-6z" />}</svg>
+              <svg viewBox="0 0 20 20" className={`${z.playIcon} fill-white`}>{props.playing ? <path d="M6 4h3v12H6zM11 4h3v12h-3z" /> : <path d="M6.5 4v12l9.5-6z" />}</svg>
             </button>
-            <RoundButton label="Forward 10 seconds" onClick={() => props.onSeek(10)}>
+            <RoundButton size={z.round} icon={z.roundIcon} label="Forward 10 seconds" onClick={() => props.onSeek(10)}>
               <path d="M11 5l5 4.5-5 4.5M15.5 9.5H8a4 4 0 0 0 0 8h2" />
             </RoundButton>
           </div>
           <label className="block">
-            <span className="mb-2 block text-[11px] font-medium text-white/55">Volume</span>
+            <span className={`block font-medium text-white/55 ${z.volLabel}`}>Volume</span>
             <input
               type="range"
               min={0}
@@ -347,7 +421,7 @@ function PhoneScreen(props: {
         </div>
       )}
 
-      <div className="mx-[6%] mb-[7%] grid grid-cols-2 gap-1 rounded-full bg-white/[0.08] p-1" role="tablist" aria-label="Demo tabs">
+      <div className={`grid grid-cols-2 rounded-full bg-white/[0.08] ${z.tabs}`} role="tablist" aria-label="Demo tabs">
         {(["trackpad", "media"] as const).map((t) => (
           <button
             key={t}
@@ -355,7 +429,7 @@ function PhoneScreen(props: {
             role="tab"
             aria-selected={tab === t}
             onClick={() => props.onTab(t)}
-            className={`rounded-full py-1.5 text-[11px] font-semibold transition-colors ${tab === t ? "bg-white/90 text-ink" : "text-white/70 hover:text-white"}`}
+            className={`rounded-full font-semibold transition-colors ${z.tab} ${tab === t ? "bg-white/90 text-ink" : "text-white/70 hover:text-white"}`}
           >
             {t === "trackpad" ? "Trackpad" : "Media"}
           </button>
@@ -365,10 +439,10 @@ function PhoneScreen(props: {
   );
 }
 
-function RoundButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+function RoundButton({ label, onClick, children, size, icon }: { label: string; onClick: () => void; children: React.ReactNode; size: string; icon: string }) {
   return (
-    <button type="button" aria-label={label} onClick={onClick} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 transition-transform active:scale-95">
-      <svg viewBox="0 0 20 20" className="h-5 w-5 fill-none stroke-white" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
+    <button type="button" aria-label={label} onClick={onClick} className={`flex ${size} items-center justify-center rounded-full bg-white/10 transition-transform active:scale-95`}>
+      <svg viewBox="0 0 20 20" className={`${icon} fill-none stroke-white`} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
     </button>
   );
 }

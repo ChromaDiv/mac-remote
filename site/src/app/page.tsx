@@ -95,7 +95,7 @@ function Phone({ src, alt, className = "", light = false }: { src: string; alt: 
   return (
     <IPhone status={light ? "light" : "dark"} className={className} shadow="shadow-[0_40px_70px_-30px_rgb(22_32_43/0.6)]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} width={786} height={1704} loading="lazy" className="block h-auto w-full" />
+      <img src={src} alt={alt} width={880} height={1912} loading="lazy" className="block h-auto w-full" />
     </IPhone>
   );
 }

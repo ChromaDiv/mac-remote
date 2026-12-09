@@ -5,18 +5,20 @@
     "protocol",
     "agent",
     "web",
-    "signal"
+    "signal",
+    "site"
   ],
   "scripts": {
     "build": "npm run build -w agent && npm run build -w web",
     "test": "npm test -w protocol && npm test -w signal && npm test -w agent && npm test -w web",
-    "typecheck": "npm run typecheck -w protocol && npm run typecheck -w signal && npm run typecheck -w agent && npm run typecheck -w web",
+    "typecheck": "npm run typecheck -w protocol && npm run typecheck -w signal && npm run typecheck -w agent && npm run typecheck -w web && npm run typecheck -w site",
     "agent": "node agent/dist/agent.js",
     "pair": "node agent/dist/agent.js pair",
     "dev:web": "npm run dev -w web",
     "doctor": "node agent/dist/agent.js doctor",
     "install-service": "npm run install-service -w agent",
-    "deploy": "npm run build -w web && npm run deploy -w signal"
+    "deploy": "npm run build -w web && npm run deploy -w signal",
+    "dev:site": "npm run dev -w site"
   },
   "engines": {
     "node": ">=20"

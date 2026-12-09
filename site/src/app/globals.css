@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+@theme {
+  --color-alu: #e6eaee;
+  --color-alu-2: #f5f7f9;
+  --color-line: #cfd6dd;
+  --color-ink: #16202b;
+  --color-slate: #5b6774;
+  --color-signal: #0a84ff;
+  --color-signal-ink: #0064d1;
+  --color-felt: #284a40;
+  --color-felt-deep: #1d3830;
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  background: var(--color-alu);
+  color: var(--color-ink);
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: color-mix(in srgb, var(--color-signal) 25%, transparent); }
+
+:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
+
+/* The desk mat: felt with a stitched edge. */
+.felt {
+  position: relative;
+  background-color: var(--color-felt);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 90% at 30% 20%, #2f5649 0%, transparent 60%);
+}
+.felt::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1.5px dashed rgb(255 255 255 / 0.2);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Interactive targets on the demo screen light up when the cursor is over them. */
+[data-act][data-hover] { filter: brightness(1.12); }
+[data-act="play"][data-hover] .play-ring { transform: scale(1.08); }
+
+.dock-bounce { animation: dock-bounce 0.7s cubic-bezier(.3,.7,.4,1); }
+@keyframes dock-bounce {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-45%); }
+  60% { transform: translateY(0); }
+  78% { transform: translateY(-15%); }
+}
+.click-ripple { animation: click-ripple 0.45s ease-out forwards; }
+@keyframes click-ripple {
+  from { transform: translate(-50%, -50%) scale(0.3); opacity: 0.7; }
+  to { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+}
+.finger-tap { animation: finger-tap 0.35s ease-out; }
+@keyframes finger-tap {
+  50% { transform: translate(-50%, -50%) scale(0.75); }
+}
+
+.pad-dots {
+  background-image: radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1.3px);
+  background-size: 14px 14px;
+}
+
+input[type="range"].volume {
+  appearance: none;
+  height: 6px;
+  border-radius: 99px;
+  background: linear-gradient(to right, #fff var(--v), rgb(255 255 255 / 0.18) var(--v));
+}
+input[type="range"].volume::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+}
+input[type="range"].volume::-moz-range-thumb {
+  width: 18px; height: 18px; border: 0; border-radius: 50%; background: #fff;
+}

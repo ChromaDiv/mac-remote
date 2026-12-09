@@ -1,0 +1,9 @@
+// The website (mymaclab.com): static files from `out/`, served by Cloudflare.
+//   npm run build -w site && npx wrangler deploy -c site/wrangler.jsonc
+{
+  "name": "desk-remote-site",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./out", "not_found_handling": "404-page" }
+  // Once mymaclab.com is on this Cloudflare account, add:
+  // "routes": [{ "pattern": "mymaclab.com", "custom_domain": true }, { "pattern": "www.mymaclab.com", "custom_domain": true }]
+}

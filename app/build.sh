@@ -59,15 +59,9 @@ rm -rf "$OUT/node-v$NODE_VERSION-darwin-$NODE_ARCH"
 
 echo "==> Info.plist + icon"
 sed "s/__VERSION__/$VERSION/g" "$ROOT/app/Info.plist" > "$APP/Contents/Info.plist"
-ICONSET="$OUT/AppIcon.iconset"
-mkdir -p "$ICONSET"
-for s in 16 32 128 256 512; do
-  sips -z $s $s "$ROOT/web/public/icons/icon-1024.png" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
-  d=$((s * 2))
-  sips -z $d $d "$ROOT/web/public/icons/icon-1024.png" --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
-done
-iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
-rm -rf "$ICONSET"
+# The artwork only (design/DeskRemote.icon, built by design/make-icons.sh): macOS adds its own background
+# and restyles it for Light, Dark, Clear and Tinted, like DeskReach.
+cp "$ROOT/app/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 
 echo "==> Sign (ad hoc)"
 # No paid Apple Developer ID: ad-hoc signatures, inside out. Native libraries first, then the

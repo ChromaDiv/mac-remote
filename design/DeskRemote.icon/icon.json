@@ -1,0 +1,23 @@
+{
+  "groups" : [
+    {
+      "layers" : [
+        { "image-name" : "screen.svg", "name" : "screen" },
+        { "image-name" : "phone.svg", "name" : "phone" }
+      ],
+      "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
+      "translucency" : { "enabled" : true, "value" : 0.4 }
+    },
+    {
+      "layers" : [
+        { "image-name" : "display.svg", "name" : "display" },
+        { "image-name" : "stand.svg", "name" : "stand" }
+      ],
+      "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
+      "translucency" : { "enabled" : true, "value" : 0.4 }
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : [ "macOS" ]
+  }
+}

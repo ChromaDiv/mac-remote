@@ -66,33 +66,50 @@ const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); ret
 const mix = (a, b, t) => a + (b - a) * t;
 const over = (c, rgb, a) => { c[0] = mix(c[0], rgb[0], a); c[1] = mix(c[1], rgb[1], a); c[2] = mix(c[2], rgb[2], a); };
 
-// Minimal, modern icon: one white trackpad with a blue touch point (the app's Trackpad tab symbol)
-// on a near-black background. Made for iOS 18/26's automatic Dark, Tinted and Clear icons, which
-// web apps can't supply themselves: iOS turns the icon's background to glass by its brightness, so
-// a dark background becomes clear glass and the white symbol stays crisp on it. (A bright
-// background turned milky and hid the symbol.)
-const PAD = { cx: 0.5, cy: 0.5, hw: 0.30, hh: 0.215, r: 0.078 };
-const DOT = { cx: 0.5, cy: 0.5, r: 0.058 };
-const TOP = [38, 42, 52];     // #262a34
-const BOTTOM = [10, 11, 15];  // #0a0b0f
+// DeskReach's icon language for Desk Remote: the same graphite display and phone, mirrored, with the
+// phone in front as the trackpad (Desk Remote's amber, a white touch point) and a pointer on the display.
+// Drawn in DeskReach's 1024-unit artwork coordinates, scaled about the centre to the size macOS gives it.
+const K = 1.06, X = (x) => (512 + (x - 503) * K) / 1024, Y = (y) => (512 + (y - 525) * K) / 1024, L = (n) => (n * K) / 1024;
+const box = (x, y, w, h, r) => ({ cx: X(x + w / 2), cy: Y(y + h / 2), hw: L(w / 2), hh: L(h / 2), r: L(r), y0: Y(y), y1: Y(y + h), x0: X(x), x1: X(x + w) });
+const DISPLAY = box(224, 262, 556, 372, 40), SCREEN = box(240, 278, 524, 340, 26);
+const PHONE = box(206, 398, 214, 390, 52), GLASS = box(222, 414, 182, 358, 38);
+const BASE = box(410, 686, 184, 18, 9);
+const NECK = [[454, 628], [550, 628], [568, 690], [436, 690]].map(([x, y]) => [X(x), Y(y)]);
+const TOUCH = { cx: X(313), cy: Y(612), r: L(30) };
+const POINTER = [[0, 0], [0, 74], [19, 57], [32, 86], [45, 80], [32, 52], [56, 52]].map(([x, y]) => [X(598 + x), Y(372 + y)]);
+const BG_TOP = [255, 255, 255], BG_BOTTOM = [226, 229, 234];
+const lerp3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+const sd = (u, v, k) => sdRoundRect(u, v, k.cx, k.cy, k.hw, k.hh, k.r);
+const fill = (d) => 1 - smooth(-0.0015, 0.0015, d);
+const vt = (v, k) => clamp((v - k.y0) / (k.y1 - k.y0), 0, 1);
+const dt = (u, v, k) => clamp(((u - k.x0) / (k.x1 - k.x0) + (v - k.y0) / (k.y1 - k.y0)) / 2, 0, 1);
+// Same shapes for the colour icon and the monochrome one.
+const SHAPES = { DISPLAY, SCREEN, PHONE, GLASS, BASE, NECK, TOUCH, POINTER };
 
 /** Colour of the icon at unit coords (u,v), opaque. */
 function shade(u, v) {
-  const t = clamp(v * 0.85 + u * 0.15, 0, 1);
-  const c = [mix(TOP[0], BOTTOM[0], t), mix(TOP[1], BOTTOM[1], t), mix(TOP[2], BOTTOM[2], t)];
-
-  // Trackpad: a soft shadow below, then a solid white slab with a faint cool shade at the bottom.
-  const dShadow = sdRoundRect(u, v, PAD.cx, PAD.cy + 0.025, PAD.hw, PAD.hh, PAD.r);
-  over(c, [0, 0, 0], 0.35 * (1 - smooth(-0.03, 0.06, dShadow)));
-  const dPad = sdRoundRect(u, v, PAD.cx, PAD.cy, PAD.hw, PAD.hh, PAD.r);
-  const inPad = 1 - smooth(-0.0015, 0.0015, dPad);
-  if (inPad > 0) {
-    const tt = clamp((v - (PAD.cy - PAD.hh)) / (2 * PAD.hh), 0, 1);
-    over(c, [mix(255, 236, tt), mix(255, 238, tt), mix(255, 244, tt)], inPad);
-    // The touch point: a dot in the background blue.
-    const dDot = Math.hypot(u - DOT.cx, v - DOT.cy) - DOT.r;
-    const inDot = 1 - smooth(-0.0015, 0.0015, dDot);
-    over(c, [10, 132, 255], inDot * inPad); // the app's blue
+  const c = lerp3(BG_TOP, BG_BOTTOM, clamp(v * 0.85 + u * 0.15, 0, 1));
+  // Stand, then the display: frame (#4A505A→#1B1E23) and screen (#343A44→#0F1115), with DeskReach's soft shadow.
+  over(c, [0, 0, 0], 0.22 * (1 - smooth(-0.02, 0.05, sd(u, v - 0.018, DISPLAY))));
+  const stand = Math.max(fill(sdPolygon(u, v, NECK)), fill(sd(u, v, BASE)));
+  over(c, [185, 190, 199], stand);
+  over(c, lerp3([74, 80, 90], [27, 30, 35], vt(v, DISPLAY)), fill(sd(u, v, DISPLAY)));
+  over(c, lerp3([52, 58, 68], [15, 17, 21], dt(u, v, SCREEN)), fill(sd(u, v, SCREEN)));
+  // The pointer the phone moves: white with a dark edge.
+  const dp = sdPolygon(u, v, POINTER);
+  over(c, [12, 13, 16], fill(dp - L(7)));
+  over(c, [255, 255, 255], fill(dp));
+  // The phone in front, shadow first, then frame and amber glass (#FFD27D→#F0960F).
+  over(c, [0, 0, 0], 0.35 * (1 - smooth(-0.02, 0.06, sd(u, v - 0.02, PHONE))));
+  over(c, lerp3([74, 80, 90], [27, 30, 35], vt(v, PHONE)), fill(sd(u, v, PHONE)));
+  const g = fill(sd(u, v, GLASS));
+  if (g > 0) {
+    over(c, lerp3([255, 210, 125], [240, 150, 15], dt(u, v, GLASS)), g);
+    over(c, [74, 46, 5], 0.7 * g * fill(Math.hypot(u - X(313), v - Y(440)) - L(8))); // camera
+    over(c, [255, 255, 255], 0.9 * g * fill(sdRoundRect(u, v, X(313), Y(751.5), L(36), L(3.5), L(3.5)))); // home bar
+    const dTouch = Math.hypot(u - TOUCH.cx, v - TOUCH.cy) - TOUCH.r;
+    over(c, [255, 255, 255], 0.35 * g * fill(dTouch - L(22))); // ripple
+    over(c, [255, 255, 255], g * fill(dTouch));
   }
   return c;
 }
@@ -172,11 +189,14 @@ icon(32, "favicon-32.png", true);
     let a = 0;
     for (let sy = 0; sy < S; sy++) for (let sx = 0; sx < S; sx++) {
       const u = (x + (sx + 0.5) / S) / size, v = (y + (sy + 0.5) / S) / size;
-      const k = 0.78; // shrink about the centre into the safe zone
+      const k = 0.8; // shrink about the centre into the safe zone
       const uu = 0.5 + (u - 0.5) / k, vv = 0.5 + (v - 0.5) / k;
-      const inPad = 1 - smooth(-0.0015, 0.0015, sdRoundRect(uu, vv, PAD.cx, PAD.cy, PAD.hw, PAD.hh, PAD.r));
-      const inDot = 1 - smooth(-0.0015, 0.0015, Math.hypot(uu - DOT.cx, vv - DOT.cy) - DOT.r);
-      a += inPad * (1 - inDot);
+      const { DISPLAY: D, SCREEN: Sc, PHONE: P, GLASS: G, BASE: B, NECK: N, TOUCH: T, POINTER: Pt } = SHAPES;
+      const phone = fill(sd(uu, vv, P)), gap = fill(sd(uu, vv, { ...P, hw: P.hw + L(14), hh: P.hh + L(14), r: P.r + L(14) }));
+      const display = Math.max(fill(sd(uu, vv, D)) * (1 - fill(sd(uu, vv, Sc))), fill(sdPolygon(uu, vv, Pt)), fill(sdPolygon(uu, vv, N)), fill(sd(uu, vv, B)));
+      // Outlines: the display ring (a gap where the phone overlaps), the phone ring and its touch point.
+      a += Math.min(1, display * (1 - gap) + phone * (1 - fill(sd(uu, vv, G))));
+      a += phone * fill(Math.hypot(uu - T.cx, vv - T.cy) - T.r);
     }
     const i = (y * size + x) * 4;
     buf[i] = buf[i + 1] = buf[i + 2] = 255;
